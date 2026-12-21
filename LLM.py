@@ -155,7 +155,7 @@ class LLM:
             "type": "function",
             "function": {
                 "name": "youtube_search",
-                "description": "Finds YouTube videos by name or topic and returns their links. Use read_web_page on a link to get that video's transcript",
+                "description": "Finds YouTube videos by name or topic and returns their links.",
                 "parameters": {
                     "type": "object",
                     "properties": {"query": {"type": "string", "description": "The video, channel or topic to search for"}},
