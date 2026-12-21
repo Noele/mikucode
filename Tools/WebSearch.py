@@ -24,6 +24,8 @@ def web_search(query:str) -> str:
         sb += f"   {result['href']}"
         sb += f"   {result['body']}\n"
 
+    if sb == "":
+        return f"No results for {query}"
     return sb
 
 
