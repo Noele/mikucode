@@ -35,7 +35,7 @@ def get_home_directory() -> str:
     return str(home)
 
 
-BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird"}
+BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird", ".password-store", ".aws", ".git-credentials"}
 
 def read_file(path: str) -> str:
     """
