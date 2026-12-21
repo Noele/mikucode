@@ -1,0 +1,7 @@
+.venv/
+.idea/
+__pycache__/
+models/
+llama.cpp/
+message_history.json
+scratchpad.py
