@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QSettings, Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QPushButton, QScrollArea,
     QVBoxLayout, QWidget
@@ -8,8 +8,8 @@ from DataManager import data_manager
 from LLM import llm
 
 from GUI.Events import events
-from GUI.Theme import STYLE
-from GUI.Widgets import Bubble, Equalizer
+from GUI.Theme import STYLE, NIGHT
+from GUI.Widgets import CODE, Bubble, CodeBlock, Equalizer, TitleBar
 
 
 class LLMWorker(QThread):
@@ -38,21 +38,40 @@ class GUI(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("MikuCode")
-        self.resize(970, 640)
-        self.setStyleSheet(STYLE)
+        self.resize(1280, 800)
+        self.setMinimumSize(1180, 700)
         self.worker = None
+
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+        self.statusBar()
 
         # top bar
         title = QLabel("MikuCode")
         title.setObjectName("title")
         self.equalizer = Equalizer()
-        header = QWidget()
+        header = TitleBar()
         header.setObjectName("header")
         header_row = QHBoxLayout(header)
         header_row.setContentsMargins(18, 10, 18, 10)
         header_row.addWidget(title)
         header_row.addStretch()
         header_row.addWidget(self.equalizer)
+
+        # night mode, remembered for next time
+        self.settings = QSettings("MikuCode", "MikuCode")
+        self.night_button = QPushButton()
+        self.night_button.setObjectName("night")
+        self.night_button.setCheckable(True)
+        self.night_button.toggled.connect(self.set_night)
+        header_row.addWidget(self.night_button)
+
+        # minimise, maximise and close
+        for symbol, action in (("–", self.showMinimized), ("□", header.toggle_maximised), ("✕", self.close)):
+            button = QPushButton(symbol)
+            button.setObjectName("window_button")
+            button.clicked.connect(action)
+            header_row.addWidget(button)
+
 
         # the chat, a scrolling column of bubbles
         messages = QWidget()
@@ -73,6 +92,7 @@ class GUI(QMainWindow):
         self.input = QLineEdit()
         self.input.setPlaceholderText("Message Miku")
         self.send_button = QPushButton("Send")
+        self.send_button.setObjectName("send")
         bottom_row = QHBoxLayout()
         bottom_row.setContentsMargins(18, 6, 18, 6)
         bottom_row.setSpacing(10)
@@ -90,19 +110,19 @@ class GUI(QMainWindow):
         self.sidebar.setObjectName("sidebar")
         self.sidebar.setFixedWidth(220)
         sidebar_column = QVBoxLayout(self.sidebar)
-        sidebar_column.setContentsMargins(12, 14, 12, 12)
+        sidebar_column.setContentsMargins(0, 14, 0, 12)
         sidebar_column.setSpacing(12)
         sidebar_column.addWidget(self.new_chat_button)
         sidebar_column.addWidget(self.chat_list)
 
         # shown when a chat is empty
-        self.welcome = QLabel("♪\nWhat are we working on today?")
+        self.welcome = QLabel("What are we working on?")
         self.welcome.setObjectName("welcome")
-        self.welcome.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.welcome.setAlignment(Qt.AlignmentFlag.AlignBottom)
 
         # the chat and input box, stacked together
         chat_column = QVBoxLayout()
-        chat_column.setContentsMargins(0, 0, 0, 0)
+        chat_column.setContentsMargins(0, 0, 450, 0)
         chat_column.addWidget(self.welcome, 1)
         chat_column.addWidget(self.chat, 1)
         chat_column.addLayout(bottom_row)
@@ -122,9 +142,6 @@ class GUI(QMainWindow):
         layout.addLayout(body)
         self.setCentralWidget(container)
 
-        self.new_chat_button.clicked.connect(self.new_chat)
-        self.chat_list.itemClicked.connect(self.open_chat)
-
         # register events
         events.status.connect(self.on_status)
         events.message.connect(self.add_message)
@@ -135,6 +152,10 @@ class GUI(QMainWindow):
         self.input.returnPressed.connect(self.send_message)
         self.new_chat_button.clicked.connect(self.new_chat)
         self.chat_list.itemClicked.connect(self.open_chat)
+
+        night = self.settings.value("night", False, type=bool)
+        self.night_button.setChecked(night)
+        self.set_night(night)
 
         self.show_history()
         self.show_chat_list()
@@ -177,7 +198,17 @@ class GUI(QMainWindow):
     def add_message(self, name, text):
         self.welcome.hide()
         self.chat.show()
-        self.messages.addWidget(Bubble(name, text))
+        if name != "Miku":
+            self.messages.addWidget(Bubble(name, text))
+            return
+
+        # split gives: text, language, code, text, language, code, text
+        parts = CODE.split(text)
+        for i in range(0, len(parts), 3):
+            if parts[i].strip():
+                self.messages.addWidget(Bubble(name, parts[i]))
+            if i + 1 < len(parts):
+                self.messages.addWidget(CodeBlock(parts[i + 1].strip().lower(), parts[i + 2]))
 
     def send_message(self):
         text = self.input.text().strip()
@@ -195,7 +226,7 @@ class GUI(QMainWindow):
         self.worker.start()
 
     def on_tool(self, toolname, message):
-        self.add_message("Tool", f"{toolname}\n{message}")
+        self.add_message("Tool", f"✓  {message}")
 
     def on_status(self, text):
         self.statusBar().showMessage(text)
@@ -226,3 +257,7 @@ class GUI(QMainWindow):
             self.worker.wait()
         event.accept()
 
+    def set_night(self, night):
+        self.setStyleSheet(STYLE + NIGHT if night else STYLE)
+        self.night_button.setText("Day" if night else "Night")
+        self.settings.setValue("night", night)
