@@ -1,5 +1,4 @@
 import requests
-import json
 from GUI.Events import events
 
 WEATHER_CODES = {
