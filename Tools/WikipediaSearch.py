@@ -124,4 +124,7 @@ def wikipedia_search(query) -> str:
     if not isinstance(page.get("extract"), str):
         return "Wikipedia returned malformed article content."
 
+    if not page["extract"].strip():
+        return f'The "{title}" article has no intro text'
+
     return page["extract"]
