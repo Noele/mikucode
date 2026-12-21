@@ -15,6 +15,8 @@ def get_dictionary_meaning(word: str) -> str:
     except requests.exceptions.ConnectionError:
         return "Could not connect to the dictionary app, inform the user that their internet is likely down"
 
+    if r.status_code == 404:
+        return f"The dictionary has no entry for {word}, it may be misspelt or not a real word"
     if r.status_code != 200:
         return "The status code of the request was not 200, inform the user that the dictionary app may be down, or their internet may be having issues"
 
@@ -52,11 +54,11 @@ def get_dictionary_meaning(word: str) -> str:
         definitions = wordclass["definitions"]
 
         output += f"\n{wordclass["partOfSpeech"]}\n"
-        defcount = 0
-        for definition in definitions:
+        for i, definition in enumerate(definitions):
+            if i > 3:
+                break
             if "definition" in definition:
-                defcount += 1
-                output += f"Definition {defcount}: {definition["definition"]} "
+                output += f"Definition {i + 1}: {definition["definition"]}\n"
                 if "example" in definition and len(definition["example"]) > 0:
                     output += f" Example: {definition["example"]}"
 
