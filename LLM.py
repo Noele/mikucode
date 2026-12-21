@@ -7,6 +7,7 @@ from Tools.WebSearch import web_search, read_web_page
 from Tools.General import get_date_time
 from Tools.Youtube import youtube_search
 from Tools.Math import calculate
+from Tools.Weather import get_weather, get_long_lat
 
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -62,6 +63,31 @@ class LLM:
                     "type": "object",
                     "properties": {"query": {"type": "string", "description": "Search query"}},
                     "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_long_lat",
+                "description": "Gets the Longitude and Latitude of places that match the search query, used mainly for the get_weather tool",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"place_name": {"type": "string", "description": "The place name to search for, single word, example \"London\""}},
+                    "required": ["place_name"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "Gets the weather from a particular Longitude and Latitude, use the get_long_lat tool for this",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"long": {"type": "string", "description": "The Longitude of the place to get the weather of, example \"115.8614\""},
+                                   "lat": {"type": "string", "description": "The Latitude of the place to get the weather of, example \"-31.95224\""}},
+                    "required": ["long", "lat"],
                 },
             },
         },
@@ -152,6 +178,7 @@ class LLM:
 
         self.tool_links:dict[str, Callable[..., Any]] = {"wikipedia_search": wikipedia_search, "web_search":web_search, "read_web_page": read_web_page, "youtube_search": youtube_search,
                                                          "get_date_time": get_date_time, "calculate": calculate,
+                                                         "get_weather": get_weather, "get_long_lat": get_long_lat,
                                                          "list_directory": list_directory, "get_home_directory": get_home_directory, "read_file": read_file}
 
         self.process = subprocess.Popen(

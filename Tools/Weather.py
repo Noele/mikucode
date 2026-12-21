@@ -1,0 +1,90 @@
+import requests
+import json
+from GUI.Events import events
+
+def get_long_lat(place_name:str) -> str:
+    """
+    Gets a list of Longitude and Latitudes with the place they're from, from a given query
+    :param place_name: The place to search
+    :return: a list of Longitude and Latitude with place names that match the search query
+    """
+    events.tool.emit("Get Long Lat", f"Getting the Longitude and Latitudes for {place_name}")
+    try:
+        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search?name={place_name}&count=10")
+    except TimeoutError:
+        return "Weather app timed out trying to access weather data"
+
+    if r.status_code != 200:
+        return "The status code of the request was not 200, inform the user that the weather app may be down, or their internet may be having issues"
+
+    try:
+        data = r.json()
+    except requests.exceptions.JSONDecodeError:
+        return "The weather app returned invalid JSON data.1"
+
+    if not isinstance(data, dict):
+        return "The weather app returned malformed JSON data."
+
+    if not isinstance(data.get("results"), list) or len(data["results"]) == 0:
+        return f"The weather app returned no results for {place_name}"
+
+    output = ""
+    for result in data["results"]:
+        if not isinstance(result, dict): pass
+        if not "name" in result or not "latitude" in result or not "longitude" in result or not "country" in result: pass
+        output += f"\nPlace: {result["name"]}"
+        if "admin1" in result:
+            output += f" {result["admin1"]}"
+        if "admin2" in result:
+            output += f" {result["admin2"]}"
+
+        output += f" {result["country"]} - Latitude: {result["latitude"]} - Longitude: {result["longitude"]}"
+
+    if output == "":
+        return f"The weather app returned no results for {place_name}"
+    return output
+
+
+def get_weather(long:str, lat:str) -> str:
+    """
+    Gets the Temperature, humidity and wind speed of a given Longitude and Latitude
+    :param long: The Longitude to search
+    :param lat: The Latitude to search
+    :return str: The Temperature, humidity and Wind speed of the place
+    """
+    events.tool.emit("Get Weather", f"Getting the weather for {long}, {lat}")
+    try:
+        r = requests.get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London")
+    except TimeoutError:
+        return "Weather app timed out trying to access weather data"
+
+    if r.status_code != 200:
+        return "The status code of the request was not 200, inform the user that the weather app may be down, or their internet may be having issues"
+
+    try:
+        data = r.json()
+    except requests.exceptions.JSONDecodeError:
+        return "The weather app returned invalid JSON data."
+
+    if not isinstance(data, dict):
+            return "The weather app returned malformed JSON data."
+
+    if not isinstance(data.get("current_units"), dict):
+        return "The weather app returned malformed search results."
+
+    current_units = data["current_units"]
+
+    if not "temperature_2m" in current_units or not "relative_humidity_2m" in current_units or not "wind_speed_10m" in current_units:
+        return "The weather app returned malformed search results."
+
+    if not isinstance(data.get("current"), dict):
+        return "The weather app returned malformed search results."
+
+    current = data["current"]
+
+    if not "temperature_2m" in current or not "relative_humidity_2m" in current or not "wind_speed_10m" in current:
+        return "The weather app returned malformed search results."
+
+
+    return f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidty of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
+
