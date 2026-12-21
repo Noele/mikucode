@@ -34,7 +34,7 @@ def get_long_lat(place_name:str) -> str:
     try:
         data = r.json()
     except requests.exceptions.JSONDecodeError:
-        return "The weather app returned invalid JSON data.1"
+        return "The weather app returned invalid JSON data."
 
     if not isinstance(data, dict):
         return "The weather app returned malformed JSON data."
