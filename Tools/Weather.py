@@ -30,8 +30,8 @@ def get_long_lat(place_name:str) -> str:
 
     output = ""
     for result in data["results"]:
-        if not isinstance(result, dict): pass
-        if not "name" in result or not "latitude" in result or not "longitude" in result or not "country" in result: pass
+        if not isinstance(result, dict): continue
+        if not "name" in result or not "latitude" in result or not "longitude" in result or not "country" in result: continue
         output += f"\nPlace: {result["name"]}"
         if "admin1" in result:
             output += f" {result["admin1"]}"
