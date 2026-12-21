@@ -7,6 +7,9 @@ def get_dictionary_meaning(word: str) -> str:
     :param word: The word to get a definition of
     :return str: The definition of the word
     """
+    if not isinstance(word, str) or not word.strip():
+        return "You must supply a word to use this tool."
+
     events.tool.emit("Get Dictionary Meaning", f"Getting the meaning of {word}")
     try:
         r = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{requests.utils.quote(word)}", timeout=15)

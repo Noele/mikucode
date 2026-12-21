@@ -383,6 +383,7 @@ class LLM:
                     else:
                         tool_response = tool(**args)
                 except json.JSONDecodeError as e:
+                    print(f"Bad arguments for {name}: {raw_args!r}")
                     raw_args = "{}"
                     tool_response = f"Error, arguments were not valid JSON: {e}"
                 except Exception as e:
