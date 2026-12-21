@@ -3,6 +3,7 @@ from pathlib import Path
 home = Path.home()
 from GUI.Events import events
 MAX_ENTRIES = 200
+MAX_CHARS = 4000
 
 def list_directory(path:str) -> str:
     """
@@ -43,11 +44,10 @@ def read_file(path: str) -> str:
     :return: Contents of the file
     """
     events.tool.emit("Read File", f"reading file {path}")
-    if BLOCKED & set(Path(path).expanduser().resolve().parts):
+    file = Path(path).expanduser().resolve()
+    if BLOCKED & set(file.parts):
         return "File restricted."
-    if Path(path).exists():
-        with open(path, "r") as f:
-            data = f.read()
-
-        return data
-    return "File does not exist."
+    if not file.is_file():
+        return "File does not exist."
+    with open(file, "r", errors="replace") as f:
+        return f.read(MAX_CHARS)

@@ -2,7 +2,6 @@ from ddgs import DDGS
 from ddgs.exceptions import DDGSException
 from GUI.Events import events
 from urllib.parse import parse_qs, urlparse
-import requests
 
 def get_youtube_id(url: str) -> str | None:
     """
