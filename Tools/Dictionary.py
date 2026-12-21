@@ -9,7 +9,7 @@ def get_dictionary_meaning(word: str) -> str:
     """
     events.tool.emit("Get Dictionary Meaning", f"Getting the meaning of {word}")
     try:
-        r = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=15)
+        r = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{requests.utils.quote(word)}", timeout=15)
     except requests.exceptions.Timeout:
         return "Dictionary app timed out trying to access dictionary data"
     except requests.exceptions.ConnectionError:
@@ -60,7 +60,7 @@ def get_dictionary_meaning(word: str) -> str:
             if "definition" in definition:
                 output += f"Definition {i + 1}: {definition["definition"]}\n"
                 if "example" in definition and len(definition["example"]) > 0:
-                    output += f" Example: {definition["example"]}"
+                    output += f" Example: {definition["example"]}\n"
 
     if output == "":
         return f"No definitions found for {word}"
