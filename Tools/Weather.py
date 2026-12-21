@@ -10,8 +10,8 @@ def get_long_lat(place_name:str) -> str:
     """
     events.tool.emit("Get Long Lat", f"Getting the Longitude and Latitudes for {place_name}")
     try:
-        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search?name={place_name}&count=10")
-    except TimeoutError:
+        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search?name={place_name}&count=10", timeout=15)
+    except requests.exceptions.Timeout:
         return "Weather app timed out trying to access weather data"
 
     if r.status_code != 200:
@@ -54,8 +54,8 @@ def get_weather(long:str, lat:str) -> str:
     """
     events.tool.emit("Get Weather", f"Getting the weather for {long}, {lat}")
     try:
-        r = requests.get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London")
-    except TimeoutError:
+        r = requests.get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London", timeout=15)
+    except requests.exceptions.Timeout:
         return "Weather app timed out trying to access weather data"
 
     if r.status_code != 200:
