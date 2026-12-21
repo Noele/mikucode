@@ -22,7 +22,7 @@ def get_long_lat(place_name:str) -> str:
     """
     events.tool.emit("Get Long Lat", f"Getting the Longitude and Latitudes for {place_name}")
     try:
-        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search?name={place_name}&count=10", timeout=15)
+        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search", params={"name": place_name, "count": 10}, timeout=15)
     except requests.exceptions.Timeout:
         return "Weather website timed out trying to access weather data"
     except requests.exceptions.ConnectionError:
