@@ -24,23 +24,23 @@ def get_long_lat(place_name:str) -> str:
     try:
         r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search?name={place_name}&count=10", timeout=15)
     except requests.exceptions.Timeout:
-        return "Weather app timed out trying to access weather data"
+        return "Weather website timed out trying to access weather data"
     except requests.exceptions.ConnectionError:
-        return "Could not connect to the weather app, inform the user that their internet is likely down"
+        return "Could not connect to the weather website, inform the user that their internet is likely down"
 
     if r.status_code != 200:
-        return "The status code of the request was not 200, inform the user that the weather app may be down, or their internet may be having issues"
+        return "The status code of the request was not 200, inform the user that the weather website may be down, or their internet may be having issues"
 
     try:
         data = r.json()
     except requests.exceptions.JSONDecodeError:
-        return "The weather app returned invalid JSON data."
+        return "The weather website returned invalid JSON data."
 
     if not isinstance(data, dict):
-        return "The weather app returned malformed JSON data."
+        return "The weather website returned malformed JSON data."
 
     if not isinstance(data.get("results"), list) or len(data["results"]) == 0:
-        return f"The weather app returned no results for {place_name}"
+        return f"The weather website returned no results for {place_name}"
 
     output = ""
     for result in data["results"]:
@@ -55,7 +55,7 @@ def get_long_lat(place_name:str) -> str:
         output += f" {result["country"]} - Latitude: {result["latitude"]} - Longitude: {result["longitude"]}"
 
     if output == "":
-        return f"The weather app returned no results for {place_name}"
+        return f"The weather website returned no results for {place_name}"
     return output
 
 
@@ -70,36 +70,36 @@ def get_weather(long:str, lat:str) -> str:
     try:
         r = requests.get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London", timeout=15)
     except requests.exceptions.Timeout:
-        return "Weather app timed out trying to access weather data"
+        return "Weather website timed out trying to access weather data"
     except requests.exceptions.ConnectionError:
-        return "Could not connect to the weather app, inform the user that their internet is likely down"
+        return "Could not connect to the weather website, inform the user that their internet is likely down"
 
     if r.status_code != 200:
-        return "The status code of the request was not 200, inform the user that the weather app may be down, or their internet may be having issues"
+        return "The status code of the request was not 200, inform the user that the weather website may be down, or their internet may be having issues"
 
     try:
         data = r.json()
     except requests.exceptions.JSONDecodeError:
-        return "The weather app returned invalid JSON data."
+        return "The weather website returned invalid JSON data."
 
     if not isinstance(data, dict):
-            return "The weather app returned malformed JSON data."
+            return "The weather website returned malformed JSON data."
 
     if not isinstance(data.get("current_units"), dict):
-        return "The weather app returned malformed search results."
+        return "The weather website returned malformed search results."
 
     current_units = data["current_units"]
 
     if not "temperature_2m" in current_units or not "relative_humidity_2m" in current_units or not "wind_speed_10m" in current_units:
-        return "The weather app returned malformed search results."
+        return "The weather website returned malformed search results."
 
     if not isinstance(data.get("current"), dict):
-        return "The weather app returned malformed search results."
+        return "The weather website returned malformed search results."
 
     current = data["current"]
 
     if not "temperature_2m" in current or not "relative_humidity_2m" in current or not "wind_speed_10m" in current or not "weather_code" in current:
-        return "The weather app returned malformed search results."
+        return "The weather website returned malformed search results."
 
     output = f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidity of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
     if current["weather_code"] in WEATHER_CODES:
