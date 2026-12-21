@@ -86,5 +86,5 @@ def get_weather(long:str, lat:str) -> str:
         return "The weather app returned malformed search results."
 
 
-    return f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidty of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
+    return f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidity of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
 
