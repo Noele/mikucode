@@ -39,12 +39,12 @@ def get_dictionary_meaning(word: str) -> str:
         if not "word" in entry or not "meanings" in entry:
              return "The dictionary app returned malformed JSON data."
 
-        word = data[0]["word"]
+        word = entry["word"]
 
-        if len(data[0]["meanings"]) == 0:
+        if len(entry["meanings"]) == 0:
             return "The dictionary app returned malformed JSON data."
 
-        meanings = data[0]["meanings"]
+        meanings = entry["meanings"]
 
         for wordclass in meanings:
             if not "partOfSpeech" in wordclass or not "definitions" in wordclass or len(wordclass["definitions"]) == 0:
@@ -54,7 +54,7 @@ def get_dictionary_meaning(word: str) -> str:
 
             output += f"\n{wordclass["partOfSpeech"]}\n"
             for i, definition in enumerate(definitions):
-                if i > 3:
+                if i >= 3:
                     break
                 if "definition" in definition:
                     output += f"Definition {i + 1}: {definition["definition"]}\n"
