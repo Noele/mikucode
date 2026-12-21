@@ -73,7 +73,7 @@ class LLM:
                 "description": "Gets the Longitude and Latitude of places that match the search query, used mainly for the get_weather tool",
                 "parameters": {
                     "type": "object",
-                    "properties": {"place_name": {"type": "string", "description": "The place name to search for, single word, example \"London\""}},
+                    "properties": {"place_name": {"type": "string", "description": "The town or village on its own, without the county or country, e.g. St Andrews"}},
                     "required": ["place_name"],
                 },
             },
