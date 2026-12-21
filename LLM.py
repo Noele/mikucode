@@ -71,7 +71,7 @@ class LLM:
             "type": "function",
             "function": {
                 "name": "get_dictionary_meaning",
-                "description": "Search the dictionary for the meaning of a word",
+                "description": "Looks up what an English word means, with examples. Use when the user asks what a word means",
                 "parameters": {
                     "type": "object",
                     "properties": {"word": {"type": "string", "description": "The word to get the meaning of, example \"Code\""}},
