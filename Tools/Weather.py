@@ -2,6 +2,19 @@ import requests
 import json
 from GUI.Events import events
 
+WEATHER_CODES = {
+    0: "clear sky", 1: "mostly clear", 2: "partly cloudy", 3: "overcast",
+    45: "fog", 48: "freezing fog",
+    51: "light drizzle", 53: "drizzle", 55: "heavy drizzle",
+    56: "light freezing drizzle", 57: "heavy freezing drizzle",
+    61: "light rain", 63: "rain", 65: "heavy rain",
+    66: "light freezing rain", 67: "heavy freezing rain",
+    71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains",
+    80: "light showers", 81: "showers", 82: "violent showers",
+    85: "light snow showers", 86: "heavy snow showers",
+    95: "thunderstorm", 96: "thunderstorm with light hail", 99: "thunderstorm with heavy hail",
+}
+
 def get_long_lat(place_name:str) -> str:
     """
     Gets a list of Longitude and Latitudes with the place they're from, from a given query
@@ -82,9 +95,12 @@ def get_weather(long:str, lat:str) -> str:
 
     current = data["current"]
 
-    if not "temperature_2m" in current or not "relative_humidity_2m" in current or not "wind_speed_10m" in current:
+    if not "temperature_2m" in current or not "relative_humidity_2m" in current or not "wind_speed_10m" in current or not "weather_code" in current:
         return "The weather app returned malformed search results."
 
+    output = f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidity of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
+    if current["weather_code"] in WEATHER_CODES:
+        output += f", the weather condition is currently: {WEATHER_CODES[current["weather_code"]]}"
 
-    return f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidity of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
+    return output
 
