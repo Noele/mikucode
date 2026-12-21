@@ -34,33 +34,32 @@ def get_dictionary_meaning(word: str) -> str:
     if not isinstance(data[0], dict) :
          return "The dictionary app returned malformed JSON data."
 
-    entry = data[0]
-    if not "word" in entry or not "meanings" in entry:
-         return "The dictionary app returned malformed JSON data."
-
-    word = data[0]["word"]
-
-    if len(data[0]["meanings"]) == 0:
-        return "The dictionary app returned malformed JSON data."
-
-    meanings = data[0]["meanings"]
-
     output = f""
+    for entry in data:
+        if not "word" in entry or not "meanings" in entry:
+             return "The dictionary app returned malformed JSON data."
 
-    for wordclass in meanings:
-        if not "partOfSpeech" in wordclass or not "definitions" in wordclass or len(wordclass["definitions"]) == 0:
-            continue
+        word = data[0]["word"]
 
-        definitions = wordclass["definitions"]
+        if len(data[0]["meanings"]) == 0:
+            return "The dictionary app returned malformed JSON data."
 
-        output += f"\n{wordclass["partOfSpeech"]}\n"
-        for i, definition in enumerate(definitions):
-            if i > 3:
-                break
-            if "definition" in definition:
-                output += f"Definition {i + 1}: {definition["definition"]}\n"
-                if "example" in definition and len(definition["example"]) > 0:
-                    output += f" Example: {definition["example"]}\n"
+        meanings = data[0]["meanings"]
+
+        for wordclass in meanings:
+            if not "partOfSpeech" in wordclass or not "definitions" in wordclass or len(wordclass["definitions"]) == 0:
+                continue
+
+            definitions = wordclass["definitions"]
+
+            output += f"\n{wordclass["partOfSpeech"]}\n"
+            for i, definition in enumerate(definitions):
+                if i > 3:
+                    break
+                if "definition" in definition:
+                    output += f"Definition {i + 1}: {definition["definition"]}\n"
+                    if "example" in definition and len(definition["example"]) > 0:
+                        output += f" Example: {definition["example"]}\n"
 
     if output == "":
         return f"No definitions found for {word}"
