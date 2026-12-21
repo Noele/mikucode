@@ -31,11 +31,11 @@ def get_dictionary_meaning(word: str) -> str:
     if  len(data) == 0:
         return f"The dictionary app returned no results for {word}"
 
-    if not isinstance(data[0], dict) :
-         return "The dictionary app returned malformed JSON data."
-
     output = f""
     for entry in data:
+        if not isinstance(entry, dict):
+            return "The dictionary app returned malformed JSON data."
+
         if not "word" in entry or not "meanings" in entry:
              return "The dictionary app returned malformed JSON data."
 
