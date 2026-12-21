@@ -24,7 +24,7 @@ def _internal_http_request(url, params, headers) -> HTTPRequestResponse:
         return HTTPRequestResponse(OK=False, content="Inform the user that their internet is likely down, and you're unable to make this search")
     except requests.exceptions.Timeout:
         return HTTPRequestResponse(OK=False, content="The request timed out, inform the user that their internet may be running slow or the site is down")
-    except requests.exceptions.RequestException:
+    except requests.exceptions.RequestException as e:
         return HTTPRequestResponse(OK=False, content=f"The request could not be fulfilled, inform the user to the best of you abilities as to why EXCEPTION: {e}")
 
 def wikipedia_search(query) -> str:
