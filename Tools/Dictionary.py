@@ -23,10 +23,10 @@ def get_dictionary_meaning(word: str) -> str:
     try:
         data = r.json()
     except requests.exceptions.JSONDecodeError:
-        return "The dictionary app returned invalid JSON data."
+        return "The dictionary app returned invalid JSON data"
 
     if not isinstance(data, list):
-        return "The dictionary app returned malformed JSON data."
+        return "The dictionary app returned malformed JSON data"
 
     if  len(data) == 0:
         return f"The dictionary app returned no results for {word}"
@@ -34,15 +34,15 @@ def get_dictionary_meaning(word: str) -> str:
     output = f""
     for entry in data:
         if not isinstance(entry, dict):
-            return "The dictionary app returned malformed JSON data."
+            return "The dictionary app returned malformed JSON data"
 
         if not "word" in entry or not "meanings" in entry:
-             return "The dictionary app returned malformed JSON data."
+             return "The dictionary app returned malformed JSON data"
 
         word = entry["word"]
 
         if len(entry["meanings"]) == 0:
-            return "The dictionary app returned malformed JSON data."
+            return "The dictionary app returned malformed JSON data"
 
         meanings = entry["meanings"]
 
