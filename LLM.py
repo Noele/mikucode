@@ -167,7 +167,7 @@ class LLM:
             "type": "function",
             "function": {
                 "name": "read_file",
-                "description": "Read the contents of a text based file (.txt, .py, .pdf, .xml, .json, ect)",
+                "description": "Read the contents of a text based file (.txt, .py, .xml, .json, ect)",
                 "parameters": {
                     "type": "object",
                     "properties": {"path": {"type": "string", "description": "The path of the file"}},
