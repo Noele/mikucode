@@ -1,0 +1,66 @@
+import requests
+from GUI.Events import events
+
+def get_dictionary_meaning(word: str) -> str:
+    """
+    Gets definitions of a word
+    :param word: The word to get a definition of
+    :return str: The definition of the word
+    """
+    events.tool.emit("Get Dictionary Meaning", f"Getting the meaning of {word}")
+    try:
+        r = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=15)
+    except requests.exceptions.Timeout:
+        return "Dictionary app timed out trying to access dictionary data"
+    except requests.exceptions.ConnectionError:
+        return "Could not connect to the dictionary app, inform the user that their internet is likely down"
+
+    if r.status_code != 200:
+        return "The status code of the request was not 200, inform the user that the dictionary app may be down, or their internet may be having issues"
+
+    try:
+        data = r.json()
+    except requests.exceptions.JSONDecodeError:
+        return "The dictionary app returned invalid JSON data."
+
+    if not isinstance(data, list):
+        return "The dictionary app returned malformed JSON data."
+
+    if  len(data) == 0:
+        return f"The dictionary app returned no results for {word}"
+
+    if not isinstance(data[0], dict) :
+         return "The dictionary app returned malformed JSON data."
+
+    entry = data[0]
+    if not "word" in entry or not "meanings" in entry:
+         return "The dictionary app returned malformed JSON data."
+
+    word = data[0]["word"]
+
+    if len(data[0]["meanings"]) == 0:
+        return "The dictionary app returned malformed JSON data."
+
+    meanings = data[0]["meanings"]
+
+    output = f""
+
+    for wordclass in meanings:
+        if not "partOfSpeech" in wordclass or not "definitions" in wordclass or len(wordclass["definitions"]) == 0:
+            continue
+
+        definitions = wordclass["definitions"]
+
+        output += f"\n{wordclass["partOfSpeech"]}\n"
+        defcount = 0
+        for definition in definitions:
+            if "definition" in definition:
+                defcount += 1
+                output += f"Definition {defcount}: {definition["definition"]} "
+                if "example" in definition and len(definition["example"]) > 0:
+                    output += f" Example: {definition["example"]}"
+
+    if output == "":
+        return f"No definitions found for {word}"
+
+    return f"{word}\n{output}"

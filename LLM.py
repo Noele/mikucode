@@ -8,6 +8,7 @@ from Tools.General import get_date_time
 from Tools.Youtube import youtube_search
 from Tools.Math import calculate
 from Tools.Weather import get_weather, get_long_lat
+from Tools.Dictionary import get_dictionary_meaning
 
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -63,6 +64,18 @@ class LLM:
                     "type": "object",
                     "properties": {"query": {"type": "string", "description": "Search query"}},
                     "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_dictionary_meaning",
+                "description": "Search the dictionary for the meaning of a word",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"word": {"type": "string", "description": "The word to get the meaning of, example \"Code\""}},
+                    "required": ["word"],
                 },
             },
         },
@@ -179,6 +192,7 @@ class LLM:
         self.tool_links:dict[str, Callable[..., Any]] = {"wikipedia_search": wikipedia_search, "web_search":web_search, "read_web_page": read_web_page, "youtube_search": youtube_search,
                                                          "get_date_time": get_date_time, "calculate": calculate,
                                                          "get_weather": get_weather, "get_long_lat": get_long_lat,
+                                                         "get_dictionary_meaning": get_dictionary_meaning,
                                                          "list_directory": list_directory, "get_home_directory": get_home_directory, "read_file": read_file}
 
         self.process = subprocess.Popen(
