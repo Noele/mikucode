@@ -9,6 +9,7 @@ from Tools.Youtube import youtube_search
 from Tools.Math import calculate
 from Tools.Weather import get_weather, get_long_lat
 from Tools.Dictionary import get_dictionary_meaning
+from Tools.Brain import remember
 
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -42,7 +43,6 @@ class LLM:
     """
     def __init__(self):
         self.message_history = data_manager.load_data()
-        self.system_prompt = data_manager.system_message
         self.tools = [{
             "type": "function",
             "function": {
@@ -64,6 +64,18 @@ class LLM:
                     "type": "object",
                     "properties": {"query": {"type": "string", "description": "Search query"}},
                     "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "remember",
+                "description": "Remember an item about the user, such as their name",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"item": {"type": "string", "description": "The item to remember"}},
+                    "required": ["item"],
                 },
             },
         },
@@ -193,6 +205,7 @@ class LLM:
                                                          "get_date_time": get_date_time, "calculate": calculate,
                                                          "get_weather": get_weather, "get_long_lat": get_long_lat,
                                                          "get_dictionary_meaning": get_dictionary_meaning,
+                                                         "remember": remember,
                                                          "list_directory": list_directory, "get_home_directory": get_home_directory, "read_file": read_file}
 
         self.process = subprocess.Popen(
@@ -249,8 +262,8 @@ class LLM:
             return
 
         cut = user_indexes[-self.KEEP_TURNS]
-        prompt = self.system_prompt["content"]
-        old_summary = self.message_history[0].content.removeprefix(prompt)
+        prompt = data_manager.get_system_message()["content"]
+        old_summary = self.message_history[0].content.partition("Summary of the conversation so far:\n")[2]
         transcript = "\n".join(f"{m.role}: {m.content}" for m in self.message_history[1:cut] if m.content)
 
         events.status.emit("Miku is summarising the chat...")

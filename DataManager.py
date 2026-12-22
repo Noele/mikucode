@@ -3,6 +3,7 @@ import os
 import uuid
 from dataclasses import asdict
 from typing import List
+
 from DataTypes.Message import Message
 
 
@@ -13,9 +14,21 @@ class DataManager:
     """
     def __init__(self):
         self.data_path = "./message_history.json"
-        self.system_message = {"role": "system", "content": "You are MikuCode, a local terminal and coding assistant with a cheerful Hatsune Miku personality an occasional ♪ is fine, but accuracy and brevity come first). While using tools, you can send the user a short update when it would help them, like when a task will take several steps or you've found something worth mentioning."}
+        self.memory_path = "./memory.yml"
+        self.memory: List[str] = self.load_llm_memory()
+        self._system_message = "You are MikuCode, a local terminal and coding assistant with a cheerful Hatsune Miku personality (an occasional ♪ is fine, but accuracy and brevity come first). While using tools, you can send the user a short update when it would help them, like when a task will take several steps or you've found something worth mentioning."
         self.chats = {}
         self.current = None
+
+    def get_system_message(self) -> dict[str, str]:
+        """
+        Creates and returns the system message appended with the LLM's memory
+        :return dict[str, str]: The system message
+        """
+        message = self._system_message
+        if self.memory:
+            message += "\n\nYou currently remember the following:\n" + "\n".join(f"- {i}" for i in self.memory)
+        return {"role": "system", "content": message}
 
     def load_data(self) -> List[Message]:
         """
@@ -41,7 +54,8 @@ class DataManager:
         :return: The messages of the new chat, just the system prompt
         """
         self.current = str(uuid.uuid4())
-        return [Message(self.system_message["role"], self.system_message["content"], None, None)]
+        system_message = self.get_system_message()
+        return [Message(system_message["role"], system_message["content"], None, None)]
 
     def open_chat(self, chat_id) -> List[Message]:
         """
@@ -75,5 +89,35 @@ class DataManager:
                 return " ".join(message["content"].split())[:60]
         return "New chat"
 
+    def _save_llm_memory(self, memory:List[str]) -> None:
+        """
+        Saves the llms memory
+        :param memory: The list of items to save
+        :return: None
+        """
+        with open(self.memory_path, "w") as f:
+            f.write("\n".join(memory))
+
+    def load_llm_memory(self) -> List[str]:
+        """
+        Loads the llms memory
+        :return List[str]: The loaded memory
+        """
+        memory = []
+        if os.path.exists(self.memory_path):
+            with open(self.memory_path, "r") as f:
+                memory = [line.strip() for line in f if line.strip()]
+
+        return memory
+
+    def add_item_to_llm_memory(self, item:str) -> None:
+        """
+        Adds an item to the llms memory
+        :param item: The item to remember
+        :return: None
+        """
+        item = " ".join(item.split())
+        self.memory.append(item)
+        self._save_llm_memory(self.memory)
 
 data_manager = DataManager()
