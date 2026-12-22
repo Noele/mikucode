@@ -1,3 +1,5 @@
+import json
+
 from PySide6.QtCore import QSettings, Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QPushButton, QScrollArea,
@@ -194,6 +196,14 @@ class GUI(QMainWindow):
                 self.add_message("You", message.content)
             elif message.role == "assistant" and message.content:
                 self.add_message("Miku", message.content)
+            elif message.role == "assistant":
+                if message.content:
+                    self.add_message("Miku", message.content)
+                for call in message.tool_calls or []:
+                    arguments = json.loads(call["function"]["arguments"])
+                    details = ", ".join(str(value) for value in arguments.values()) if isinstance(
+                    arguments, dict) else ""
+                    self.add_message("Tool", f"✓  {call['function']['name']} {details}")
 
     def add_message(self, name, text):
         self.welcome.hide()
