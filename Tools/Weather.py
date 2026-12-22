@@ -1,6 +1,7 @@
-import requests
 from GUI.Events import events
 from Tools.Registry import tool
+from Helpers.Web import make_web_request
+
 WEATHER_CODES = {
     0: "clear sky", 1: "mostly clear", 2: "partly cloudy", 3: "overcast",
     45: "fog", 48: "freezing fog",
@@ -22,20 +23,12 @@ def get_long_lat(place_name:str) -> str:
     :return: a list of Longitude and Latitude with place names that match the search query
     """
     events.tool.emit("Get Long Lat", f"Getting the Longitude and Latitudes for {place_name}")
-    try:
-        r = requests.get(f"https://geocoding-api.open-meteo.com/v1/search", params={"name": place_name, "count": 10}, timeout=15)
-    except requests.exceptions.Timeout:
-        return "Weather website timed out trying to access weather data"
-    except requests.exceptions.ConnectionError:
-        return "Could not connect to the weather website, inform the user that their internet is likely down"
 
-    if r.status_code != 200:
-        return "The status code of the request was not 200, inform the user that the weather website may be down, or their internet may be having issues"
+    http_request_response = make_web_request("https://geocoding-api.open-meteo.com/v1/search", params={"name": place_name, "count": 10}, timeout=15, api_name="Weather website")
+    if not http_request_response.OK:
+        return http_request_response.content
 
-    try:
-        data = r.json()
-    except requests.exceptions.JSONDecodeError:
-        return "The weather website returned invalid JSON data."
+    data = http_request_response.data
 
     if not isinstance(data, dict):
         return "The weather website returned malformed JSON data."
@@ -69,20 +62,13 @@ def get_weather(long:str, lat:str) -> str:
     :return str: The Temperature, humidity and Wind speed of the place
     """
     events.tool.emit("Get Weather", f"Getting the weather for {long}, {lat}")
-    try:
-        r = requests.get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London", timeout=15)
-    except requests.exceptions.Timeout:
-        return "Weather website timed out trying to access weather data"
-    except requests.exceptions.ConnectionError:
-        return "Could not connect to the weather website, inform the user that their internet is likely down"
 
-    if r.status_code != 200:
-        return "The status code of the request was not 200, inform the user that the weather website may be down, or their internet may be having issues"
+    http_request_response = make_web_request(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London",
+                                             timeout=15, api_name="Weather website")
+    if not http_request_response.OK:
+        return http_request_response.content
 
-    try:
-        data = r.json()
-    except requests.exceptions.JSONDecodeError:
-        return "The weather website returned invalid JSON data."
+    data = http_request_response.data
 
     if not isinstance(data, dict):
             return "The weather website returned malformed JSON data."

@@ -10,6 +10,7 @@ class HTTPRequestResponse:
     OK: bool
     response: Optional[Response] = None
     content: Optional[str] = None
+    data: dict | list | None = None
 
     def __post_init__(self):
         if self.OK:
@@ -18,6 +19,9 @@ class HTTPRequestResponse:
 
             if self.content is not None:
                 raise ValueError("Successful requests cannot contain error content")
+
+            if self.data is None:
+                raise ValueError("Successful requests must contain data")
 
         else:
             if self.response is not None:
