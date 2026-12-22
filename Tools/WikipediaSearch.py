@@ -1,6 +1,8 @@
 from DataTypes.HTTPRequestResponse import HTTPRequestResponse
 import requests
 from GUI.Events import events
+from Tools.Registry import tool
+
 STATUS_CODE_RESPONSES = {
                             429: "Error code 429, You are making too many requests for this tool.",
                             403: "Error code 403, You have been blocked from this tool",
@@ -27,6 +29,7 @@ def _internal_http_request(url, params, headers) -> HTTPRequestResponse:
     except requests.exceptions.RequestException as e:
         return HTTPRequestResponse(OK=False, content=f"The request could not be fulfilled, inform the user to the best of you abilities as to why EXCEPTION: {e}")
 
+@tool("Search wikipedia for a specific prompt", query="Search query")
 def wikipedia_search(query) -> str:
     """
     LLM TOOL: Uses the wikipedia API to fetch a search query

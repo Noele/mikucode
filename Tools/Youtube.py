@@ -2,6 +2,7 @@ from ddgs import DDGS
 from ddgs.exceptions import DDGSException
 from GUI.Events import events
 from urllib.parse import parse_qs, urlparse
+from Tools.Registry import tool
 
 def get_youtube_id(url: str) -> str | None:
     """
@@ -20,6 +21,7 @@ def get_youtube_id(url: str) -> str | None:
     return None
 
 
+@tool("Finds YouTube videos by name or topic and returns their links", query="The video, channel or topic to search for")
 def youtube_search(query: str) -> str:
     """
     LLM TOOL: Searches for YouTube videos

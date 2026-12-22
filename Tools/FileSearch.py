@@ -4,7 +4,9 @@ home = Path.home()
 from GUI.Events import events
 MAX_ENTRIES = 200
 MAX_CHARS = 4000
+from Tools.Registry import tool
 
+@tool("Lists the files on the users system from a given path", path="The path of the directory to list")
 def list_directory(path:str) -> str:
     """
     LLM TOOL: Lists the files and folders in a directory
@@ -28,6 +30,7 @@ def list_directory(path:str) -> str:
 
     return "\n".join(lines)
 
+@tool("Gets the home directory of the users computer")
 def get_home_directory() -> str:
     """
     :return: The home directory of the users computer
@@ -37,6 +40,7 @@ def get_home_directory() -> str:
 
 BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird", ".password-store", ".aws", ".git-credentials"}
 
+@tool("Read the contents of a text based file (.txt, .py, .xml, .json, ect)", path="The path of the file")
 def read_file(path: str) -> str:
     """
     Reads a file

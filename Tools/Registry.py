@@ -1,0 +1,40 @@
+from typing import Callable
+
+TOOLS = {}
+
+def tool(description, **parameter_help):
+    def register(function):
+        TOOLS[function.__name__] = {"function": function, "description": description, "parameters": parameter_help}
+        return function
+    return register
+
+
+def create_tool_definitions():
+    tool_definitions = []
+    for name, info in TOOLS.items():
+
+        definition = {
+            "type": "function",
+            "function": {
+            "name": name,
+            "description": info["description"],
+            "parameters": {}
+        }}
+
+        definition["function"]["parameters"] = {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+
+        for parameter, description in info["parameters"].items():
+            definition["function"]["parameters"]["properties"][parameter] = {"type": "string", "description": description}
+            definition["function"]["parameters"]["required"].append(parameter)
+        tool_definitions.append(definition)
+    return tool_definitions
+
+def get_tool_from_name(tool_name:str) -> Callable | None:
+    entry = TOOLS.get(tool_name)
+    if entry is None:
+        return None
+    return entry["function"]

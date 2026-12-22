@@ -1,6 +1,8 @@
 import requests
 from GUI.Events import events
+from Tools.Registry import tool
 
+@tool("Looks up what an English word means, with examples. Use when the user asks what a word means", word= "The word to get the meaning of, example \"Code\"")
 def get_dictionary_meaning(word: str) -> str:
     """
     Gets definitions of a word

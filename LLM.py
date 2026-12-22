@@ -1,15 +1,4 @@
 import json
-from typing import Callable, Any
-from Tools.WikipediaSearch import wikipedia_search
-
-from Tools.FileSearch import list_directory, get_home_directory, read_file
-from Tools.WebSearch import web_search, read_web_page
-from Tools.General import get_date_time, open_url
-from Tools.Youtube import youtube_search
-from Tools.Math import calculate
-from Tools.Weather import get_weather, get_long_lat
-from Tools.Dictionary import get_dictionary_meaning
-from Tools.Brain import remember
 
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -24,6 +13,7 @@ from dataclasses import asdict
 
 import ctypes
 import signal
+from Tools.Registry import create_tool_definitions, get_tool_from_name
 
 def die_with_parent():
     """
@@ -43,183 +33,7 @@ class LLM:
     """
     def __init__(self):
         self.message_history = data_manager.load_data()
-        self.tools = [{
-            "type": "function",
-            "function": {
-                "name": "wikipedia_search",
-                "description": "Search wikipedia for a specific prompt",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"query": {"type": "string", "description": "Search query"}},
-                    "required": ["query"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "web_search",
-                "description": "Search the web for a specific query, use read_web_page to visit urls if required",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"query": {"type": "string", "description": "Search query"}},
-                    "required": ["query"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "open_url",
-                "description": "Opens a url in the users browser, only accepts https and http links. Only use this when the user asks you to open something",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"url": {"type": "string", "description": "The url to open"}},
-                    "required": ["url"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "remember",
-                "description": "Remember an item about the user, such as their name",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"item": {"type": "string", "description": "The item to remember"}},
-                    "required": ["item"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "get_dictionary_meaning",
-                "description": "Looks up what an English word means, with examples. Use when the user asks what a word means",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"word": {"type": "string", "description": "The word to get the meaning of, example \"Code\""}},
-                    "required": ["word"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "get_long_lat",
-                "description": "Gets the Longitude and Latitude of places that match the search query, used mainly for the get_weather tool",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"place_name": {"type": "string", "description": "The town or village on its own, without the county or country, e.g. St Andrews"}},
-                    "required": ["place_name"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "get_weather",
-                "description": "Gets the weather from a particular Longitude and Latitude, use the get_long_lat tool for this",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"long": {"type": "string", "description": "The Longitude of the place to get the weather of, example \"115.8614\""},
-                                   "lat": {"type": "string", "description": "The Latitude of the place to get the weather of, example \"-31.95224\""}},
-                    "required": ["long", "lat"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "read_web_page",
-                "description": "Reads a web page from a url, use web_search tool to get urls",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"url": {"type": "string", "description": "The url to read the web page of"}},
-                    "required": ["url"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "list_directory",
-                "description": "Lists the files on the users system from a given path",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"path": {"type": "string", "description": "The path of the directory to list"}},
-                    "required": ["path"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "calculate",
-                "description": "Works out a maths expression. Always use this instead of doing maths yourself, and pass the whole expression in one go. Supports + - * / // % ** and every function in Python's math module, plus abs, round, min, max, sum, mean, median and stdev, e.g. mean([1, 2, 3]). Angles are in radians, so use sin(radians(30)) for degrees",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"expression": {"type": "string", "description": "The full expression, e.g. (12.5 * 3) + sqrt(2)"}},
-                    "required": ["expression"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "get_home_directory",
-                "description": "Gets the home directory of the users computer",
-                "parameters": {
-                    "type": "object",
-                    "properties": {}
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "youtube_search",
-                "description": "Finds YouTube videos by name or topic and returns their links.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"query": {"type": "string", "description": "The video, channel or topic to search for"}},
-                    "required": ["query"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "read_file",
-                "description": "Read the contents of a text based file (.txt, .py, .xml, .json, ect)",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"path": {"type": "string", "description": "The path of the file"}},
-                    "required": ["path"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "get_date_time",
-                "description": "Gets the current date and time",
-                "parameters": {
-                    "type": "object",
-                    "properties": {}
-                },
-            },
-        },
-        ]
-
-
-        self.tool_links:dict[str, Callable[..., Any]] = {"wikipedia_search": wikipedia_search, "web_search":web_search, "read_web_page": read_web_page, "youtube_search": youtube_search,
-                                                         "get_date_time": get_date_time, "open_url": open_url,
-                                                         "calculate": calculate,
-                                                         "get_weather": get_weather, "get_long_lat": get_long_lat,
-                                                         "get_dictionary_meaning": get_dictionary_meaning,
-                                                         "remember": remember,
-                                                         "list_directory": list_directory, "get_home_directory": get_home_directory, "read_file": read_file}
+        self.tools = create_tool_definitions()
 
         self.process = subprocess.Popen(
             ["./llama.cpp/build/bin/llama-server", "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf", "--port", "8080", "-c", str(self.CONTEXT_SIZE)],
@@ -405,7 +219,8 @@ class LLM:
 
                 try:
                     args = json.loads(raw_args)
-                    tool = self.tool_links.get(name)
+
+                    tool = get_tool_from_name(name)
                     if tool is None:
                         tool_response = f"Error, there is no tool called {name}"
                     else:

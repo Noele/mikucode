@@ -1,6 +1,8 @@
 from DataManager import data_manager
 from GUI.Events import events
+from Tools.Registry import tool
 
+@tool("Remember an item about the user, such as their name", item="The item to remember")
 def remember(item:str) -> str:
     """
     Allows the LLM to remember things

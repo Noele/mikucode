@@ -1,7 +1,10 @@
 import datetime
 import webbrowser
+from Tools.Registry import tool
+
 from GUI.Events import events
 
+@tool("Opens a url in the users browser, only accepts https and http links. Only use this when the user asks you to open something", url="The url to open")
 def open_url(url:str) -> str:
     """
     Opens a url in the users browser
@@ -18,6 +21,7 @@ def open_url(url:str) -> str:
         return "The webpage did not open correctly"
     return f"Opened {url} in the users browser"
 
+@tool("Gets the current date and time")
 def get_date_time()-> str:
     """
     Gets the current time and date

@@ -5,7 +5,9 @@ import requests
 from GUI.Events import events
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) MikuCode/1.0"}
 MAX_CHARS = 4000
+from Tools.Registry import tool
 
+@tool("Search the web for a specific query, use read_web_page to visit urls if required", query="Search query")
 def web_search(query:str) -> str:
     """
     Searches the web from a given prompt using ddgs
@@ -28,7 +30,7 @@ def web_search(query:str) -> str:
         return f"No results for {query}"
     return sb
 
-
+@tool("Reads a web page from a url, use web_search tool to get urls", url="The url to read the web page of")
 def read_web_page(url: str) -> str:
     """
     Reads a web page from a given url

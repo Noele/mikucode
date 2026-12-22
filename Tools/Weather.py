@@ -1,6 +1,6 @@
 import requests
 from GUI.Events import events
-
+from Tools.Registry import tool
 WEATHER_CODES = {
     0: "clear sky", 1: "mostly clear", 2: "partly cloudy", 3: "overcast",
     45: "fog", 48: "freezing fog",
@@ -14,6 +14,7 @@ WEATHER_CODES = {
     95: "thunderstorm", 96: "thunderstorm with light hail", 99: "thunderstorm with heavy hail",
 }
 
+@tool("Gets the Longitude and Latitude of places that match the search query, used mainly for the get_weather tool", place_name="The town or village on its own, without the county or country, e.g. St Andrews")
 def get_long_lat(place_name:str) -> str:
     """
     Gets a list of Longitude and Latitudes with the place they're from, from a given query
@@ -59,6 +60,7 @@ def get_long_lat(place_name:str) -> str:
     return output
 
 
+@tool("Gets the weather from a particular Longitude and Latitude, use the get_long_lat tool for this", long="The Longitude of the place to get the weather of, example \"115.8614\"", lat="The Latitude of the place to get the weather of, example \"-31.95224\"")
 def get_weather(long:str, lat:str) -> str:
     """
     Gets the Temperature, humidity and wind speed of a given Longitude and Latitude
