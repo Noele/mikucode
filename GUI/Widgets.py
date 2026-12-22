@@ -1,13 +1,17 @@
+import math
 import random
 import re
+from datetime import datetime
 from textwrap import dedent
 
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_all_lexers, get_lexer_by_name
-from PySide6.QtCore import QRectF, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QPainter, QTextDocument
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QColor, QDesktopServices, QFont, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QTextDocument
+)
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from GUI.Theme import PINK, TEAL
 
 # finds ```python ... ``` in her replies
@@ -120,6 +124,100 @@ class TitleBar(QWidget):
             self.window().showNormal()
         else:
             self.window().showMaximized()
+
+class Screensaver(QWidget):
+    """
+    Covers the window after a minute of nothing happening, and shows what Miku is up to.
+    Any key or click closes it
+    """
+    def __init__(self, window, seconds=60):
+        super().__init__(window)
+        self.face = QPixmap("GUI/images/face.jpg")
+        self.status = ""
+        self.tick = 0
+        self.fade = 0.0
+        self.hide()
+
+        # counts down, and starts again whenever you use the window
+        self.idle = QTimer(self)
+        self.idle.setSingleShot(True)
+        self.idle.setInterval(seconds * 1000)
+        self.idle.timeout.connect(self.begin)
+        self.idle.start()
+
+        # redraws about 30 times a second while it's showing
+        self.clock = QTimer(self)
+        self.clock.timeout.connect(self.step)
+        QApplication.instance().installEventFilter(self)
+
+    def begin(self):
+        # nothing to cover if the window is hidden or minimised
+        if not self.window().isVisible() or self.window().isMinimized():
+            self.idle.start()
+            return
+        self.setGeometry(self.parentWidget().rect())
+        self.fade = 0.0
+        self.show()
+        self.raise_()
+        self.clock.start(33)
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove, QEvent.Type.Wheel):
+            self.idle.start()
+            if not self.isHidden() and event.type() != QEvent.Type.MouseMove:
+                self.hide()
+                self.clock.stop()
+                return True  # the key or click only wakes the window, it doesn't go through
+        return False
+
+    def step(self):
+        self.tick += 1
+        self.fade = min(1.0, self.fade + 0.04)
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setOpacity(self.fade)
+        width, height = self.width(), self.height()
+
+        background = QLinearGradient(0, 0, width * 0.4, height)
+        background.setColorAt(0, QColor("#0b6a7a"))
+        background.setColorAt(1, QColor("#0a2c4a"))
+        painter.fillRect(self.rect(), background)
+
+        # drifts slowly, so nothing sits still on the screen
+        centre = QPointF(width / 2 + 46 * math.sin(self.tick / 210), height * 0.4 + 20 * math.sin(self.tick / 140))
+
+        # rings that grow out from her and fade
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for i in range(3):
+            grow = (self.tick / 90 + i / 3) % 1
+            painter.setPen(QPen(QColor(255, 255, 255, int(140 * (1 - grow))), 2))
+            painter.drawEllipse(centre, 122 + 210 * grow, 122 + 210 * grow)
+
+        # her face, cut into a circle
+        circle = QPainterPath()
+        circle.addEllipse(centre, 120, 120)
+        painter.save()
+        painter.setClipPath(circle)
+        painter.drawPixmap(QRectF(centre.x() - 120, centre.y() - 120, 240, 240), self.face, QRectF(self.face.rect()))
+        painter.restore()
+        painter.setPen(QPen(QColor("#ffffff"), 5))
+        painter.drawEllipse(centre, 120, 120)
+
+        # the time, and what she's doing (or the date if she's not busy)
+        now = datetime.now()
+        font = QFont(self.font())
+        font.setPixelSize(66)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.drawText(QRectF(centre.x() - 300, centre.y() + 146, 600, 80), Qt.AlignmentFlag.AlignHCenter, now.strftime("%H:%M"))
+        font.setPixelSize(19)
+        font.setBold(False)
+        painter.setFont(font)
+        painter.drawText(QRectF(centre.x() - 300, centre.y() + 228, 600, 30), Qt.AlignmentFlag.AlignHCenter, self.status or now.strftime("%A %d %B"))
+
 
 class Equalizer(QWidget):
     """

@@ -11,7 +11,7 @@ from LLM import llm
 
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
-from GUI.Widgets import CODE, Bubble, CodeBlock, Equalizer, TitleBar
+from GUI.Widgets import CODE, Bubble, CodeBlock, Equalizer, Screensaver, TitleBar
 
 
 class LLMWorker(QThread):
@@ -163,6 +163,8 @@ class GUI(QMainWindow):
         self.show_chat_list()
         self.input.setFocus()
 
+        self.screensaver = Screensaver(self)
+
     def new_chat(self):
         llm.message_history = data_manager.new_chat()
         self.show_history()
@@ -240,6 +242,7 @@ class GUI(QMainWindow):
 
     def on_status(self, text):
         self.statusBar().showMessage(text)
+        self.screensaver.status = text
 
     def on_reply(self, text):
         self.add_message("Miku", text)
