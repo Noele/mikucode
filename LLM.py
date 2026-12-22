@@ -38,7 +38,12 @@ class LLM:
         self.tools = create_tool_definitions()
 
         self.process = subprocess.Popen(
-            ["./llama.cpp/build/bin/llama-server", "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf", "--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE)],
+            ["./llama.cpp/build/bin/llama-server", "-m",
+             #"./models/Qwen3.5-9B-Q4_K_M.gguf",
+             "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+             "--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE),
+             "--load-mode", "none",
+             ],
             # stdout=subprocess.DEVNULL,
             # stderr=subprocess.DEVNULL
             stdout=None,

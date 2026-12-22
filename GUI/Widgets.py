@@ -20,6 +20,20 @@ CODE = re.compile(r"^[ \t]*```([^\n`]*)\n(.*?)^[ \t]*```[ \t]*$", re.DOTALL | re
 LANGUAGES = {name for lexer in get_all_lexers() for name in lexer[1]}
 
 
+def breakable(text):
+    """
+    Adds an invisible break point inside very long words, so long URLs can wrap
+    """
+    return re.sub(r"(\S{30})", "\\1\u200b", text)
+
+
+def breakable_html(html):
+    """
+    Same, but only touches the text between tags, so link addresses stay intact
+    """
+    return re.sub(r">([^<]+)<", lambda m: ">" + re.sub(r"([^\s&;]{30})", "\\1\u200b", m.group(1)) + "<", html)
+
+
 class Bubble(QWidget):
     """
     One chat message. The label's object name (You/Miku/Tool/Error) picks its style in Theme.py
@@ -43,10 +57,10 @@ class Bubble(QWidget):
             document.setMarkdown(text, features.MarkdownDialectGitHub | features.MarkdownNoHTML)
             document.setDefaultFont(font)
             self.label.setTextFormat(Qt.TextFormat.RichText)
-            self.label.setText(document.toHtml())
+            self.label.setText(breakable_html(document.toHtml()))
         else:
             self.label.setTextFormat(Qt.TextFormat.PlainText)
-            self.label.setText(text)
+            self.label.setText(breakable(text))
 
         # short messages hug their text, long ones wrap at about 80% of the window
         is_long = self.label.sizeHint().width() > 420

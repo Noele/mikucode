@@ -84,6 +84,7 @@ class GUI(QMainWindow):
         self.messages.addStretch()
         self.chat = QScrollArea()
         self.chat.setWidgetResizable(True)
+        self.chat.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.chat.setWidget(messages)
 
         # scroll to the bottom whenever the chat gets longer
