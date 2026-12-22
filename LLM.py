@@ -23,6 +23,8 @@ def die_with_parent():
     ctypes.CDLL("libc.so.6").prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 class LLM:
+    SERVER_PORT = "8080"
+    SERVER_URL = f"http://localhost:{SERVER_PORT}/v1/chat/completions"
     CONTEXT_SIZE = 16384
     COMPACT_AT = 0.7  # Summarise when 70% full
     KEEP_TURNS = 3 # How many messages to leave intact
@@ -36,7 +38,7 @@ class LLM:
         self.tools = create_tool_definitions()
 
         self.process = subprocess.Popen(
-            ["./llama.cpp/build/bin/llama-server", "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf", "--port", "8080", "-c", str(self.CONTEXT_SIZE)],
+            ["./llama.cpp/build/bin/llama-server", "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf", "--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE)],
             # stdout=subprocess.DEVNULL,
             # stderr=subprocess.DEVNULL
             stdout=None,
@@ -63,7 +65,7 @@ class LLM:
             events.status.emit("Miku is summarising old tool results...")
             try:
                 resp = requests.post(
-                    "http://localhost:8080/v1/chat/completions",
+                    self.SERVER_URL,
                     json={
                         "messages": [{"role": "user",
                                       "content": f"Summarise this tool result in under 80 words. Keep names, numbers, links, file paths and anything useful for this request: {question}\n\nTool result:\n{message.content}"}],
@@ -96,7 +98,7 @@ class LLM:
         events.status.emit("Miku is summarising the chat...")
         try:
             resp = requests.post(
-                "http://localhost:8080/v1/chat/completions",
+                self.SERVER_URL,
                 json={
                     "messages": [{"role": "user",
                                   "content": "Summarise this conversation in under 300 words. Keep names, file paths, decisions and anything unfinished.\n" + old_summary + "\n\n" + transcript}],
@@ -157,7 +159,7 @@ class LLM:
             self.append_message_to_history(role, message)
 
         resp = requests.post(
-            "http://localhost:8080/v1/chat/completions",
+            self.SERVER_URL,
             json={
                 "messages": self._build_message_history(),
                 "tools": self.tools,
@@ -181,7 +183,7 @@ class LLM:
         """
         try:
             response = requests.post(
-                "http://localhost:8080/v1/chat/completions",
+                self.SERVER_URL,
                 json={
                     "messages": [{"role": "user",
                                   "content": f"Write a title of 2 to 5 words for a chat that starts with the message below. Reply with only the title.\n\n{prompt[:1000]}"}],

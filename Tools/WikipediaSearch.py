@@ -24,6 +24,9 @@ def wikipedia_search(query) -> str:
     if not isinstance(data, dict):
         return "Wikipedia returned malformed JSON data."
 
+    if isinstance(data.get("error"), dict):
+        return f"Wikipedia returned an error: {data['error'].get('info', 'no details')}"
+
     if not isinstance(data.get("query"), dict):
         return "Wikipedia returned malformed query data."
 
@@ -50,9 +53,11 @@ def wikipedia_search(query) -> str:
 
     data = r.data
 
-
     if not isinstance(data, dict):
         return "Wikipedia returned malformed JSON data."
+
+    if isinstance(data.get("error"), dict):
+        return f"Wikipedia returned an error: {data['error'].get('info', 'no details')}"
 
     if not isinstance(data.get("query"), dict):
         return "Wikipedia returned malformed query data."
