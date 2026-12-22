@@ -4,7 +4,7 @@ from Tools.WikipediaSearch import wikipedia_search
 
 from Tools.FileSearch import list_directory, get_home_directory, read_file
 from Tools.WebSearch import web_search, read_web_page
-from Tools.General import get_date_time
+from Tools.General import get_date_time, open_url
 from Tools.Youtube import youtube_search
 from Tools.Math import calculate
 from Tools.Weather import get_weather, get_long_lat
@@ -64,6 +64,18 @@ class LLM:
                     "type": "object",
                     "properties": {"query": {"type": "string", "description": "Search query"}},
                     "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "open_url",
+                "description": "Opens a url in the users browser, only accepts https and http links. Only use this when the user asks you to open something",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"url": {"type": "string", "description": "The url to open"}},
+                    "required": ["url"],
                 },
             },
         },
@@ -202,7 +214,8 @@ class LLM:
 
 
         self.tool_links:dict[str, Callable[..., Any]] = {"wikipedia_search": wikipedia_search, "web_search":web_search, "read_web_page": read_web_page, "youtube_search": youtube_search,
-                                                         "get_date_time": get_date_time, "calculate": calculate,
+                                                         "get_date_time": get_date_time, "open_url": open_url,
+                                                         "calculate": calculate,
                                                          "get_weather": get_weather, "get_long_lat": get_long_lat,
                                                          "get_dictionary_meaning": get_dictionary_meaning,
                                                          "remember": remember,

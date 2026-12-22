@@ -1,4 +1,22 @@
 import datetime
+import webbrowser
+from GUI.Events import events
+
+def open_url(url:str) -> str:
+    """
+    Opens a url in the users browser
+    :param url: Url to open
+    :return: Whether we successfully opened a url or not
+    """
+    events.tool.emit("Open URL", f"Opening {url}")
+    if not isinstance(url, str) or not url.strip():
+        return "Cannot open a blank url"
+    if not url.startswith(("http://", "https://")):
+        return "Can only open web links that start with http:// or https://"
+    successful_open = webbrowser.open(url)
+    if not successful_open:
+        return "The webpage did not open correctly"
+    return f"Opened {url} in the users browser"
 
 def get_date_time()-> str:
     """
