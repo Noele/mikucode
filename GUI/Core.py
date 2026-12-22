@@ -164,7 +164,7 @@ class GUI(QMainWindow):
         self.show_chat_list()
         self.input.setFocus()
 
-        self.screensaver = Screensaver(self)
+        self.screensaver = Screensaver(self, seconds=300)
 
     def new_chat(self):
         llm.message_history = data_manager.new_chat()
