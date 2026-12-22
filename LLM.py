@@ -365,6 +365,8 @@ class LLM:
         :return:
         """
         msg = response.json()["choices"][0]["message"]
+        if msg.get("content") and msg["content"].strip():
+            events.message.emit("Miku", msg["content"])
         calls = []
         responses = []
 
@@ -400,7 +402,7 @@ class LLM:
                 calls.append(ToolCall(id=call_id, type="function", function=Function(name=name, arguments=raw_args)))
                 responses.append((name, tool_response, call_id))
 
-            self.append_message_to_history("assistant", None, tool_calls=calls)
+            self.append_message_to_history("assistant", msg.get("content") or None, tool_calls=calls)
             for res in responses:
                 self.append_message_to_history("tool",  f"{res[0]}: {res[1]}", tool_call_id=res[2])
 
