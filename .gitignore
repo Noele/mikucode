@@ -6,3 +6,4 @@ llama.cpp/
 message_history.json
 scratchpad.py
 memory.yml
+llama-vulkan/

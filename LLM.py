@@ -30,6 +30,9 @@ class LLM:
     KEEP_TURNS = 3 # How many messages to leave intact
     KEEP_TOOL_RESULTS = 3 # Same as turns, but for tools
 
+    USE_AMD = True
+    AMD_DEVICE = "Vulkan1"
+
     """
     Main LLM class, handles sending and receiving messages, tool calls
     """
@@ -37,13 +40,22 @@ class LLM:
         self.message_history = data_manager.load_data()
         self.tools = create_tool_definitions()
 
+        if self.USE_AMD:
+            command = [
+                "./llama-vulkan/llama-server",
+               "-m", "./models/qwen3.5-4b.gguf",
+               "--device", self.AMD_DEVICE, "-ngl", "99", "-np", "1"
+            ]
+        else:
+            command = [
+               "./llama.cpp/build/bin/llama-server",
+               "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf"
+                # "-m", "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"]
+            ]
+
         self.process = subprocess.Popen(
-            ["./llama.cpp/build/bin/llama-server", "-m",
-             #"./models/Qwen3.5-9B-Q4_K_M.gguf",
-             "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
-             "--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE),
-             "--load-mode", "none",
-             ],
+            command + ["--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE),
+                       "--load-mode", "none"],
             # stdout=subprocess.DEVNULL,
             # stderr=subprocess.DEVNULL
             stdout=None,
