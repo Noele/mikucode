@@ -39,6 +39,9 @@ MAX_CHARS = 4000
 MAX_LINE_COUNT = 10000
 MAX_MATCH_COUNT = 50
 
+BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird", ".password-store", ".aws", ".git-credentials"}
+
+
 @tool("Lists the files on the users system from a given path", path="The path of the directory to list")
 def list_directory(path:str) -> str:
     """
@@ -70,26 +73,32 @@ def get_home_directory() -> str:
     """
     return str(home)
 
-
-BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird", ".password-store", ".aws", ".git-credentials"}
-
-@tool("Read the contents of a text based file (.txt, .py, .xml, .json, ect)", path="The path of the file")
-def read_file(path: str) -> str:
+@tool("Read the contents of a text based file (.txt, .py, .xml, .json, ect)", path="The path of the file", start_index="The start index of where to read from, a numerical digit such as \"5\", \"0\" to read from the start ")
+def read_file(path: str, start_index:str) -> str:
     """
     Reads a file
     :param path: full path of the file to read
+    :param start_index: The start index of where to read from, a numerical digit such as "5", "0" to read from the start
     :return: Contents of the file
     """
-    events.tool.emit("Read File", f"reading file {path}")
+    if not start_index.isnumeric():
+        return "start_index must be numeric"
+
+    start_index = int(start_index)
     file = Path(path).expanduser().resolve()
     if BLOCKED & set(file.parts):
         return "File restricted."
     if not file.is_file():
         return "File does not exist."
     with open(file, "r", errors="replace") as f:
-        return f.read(MAX_CHARS)
+        data = f.read()
+        if len(data) <= MAX_CHARS:
+            return data
 
-@tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files")
+        return f"File too large, showing data from {start_index} to {start_index + MAX_CHARS} of {len(data)}\n{data[start_index:start_index + MAX_CHARS]}"
+
+
+@tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files, plain text, not a pattern")
 def search_in_files(path, query:str) -> str:
     folder = Path(path).expanduser().resolve()  # turns "~/.ssh" or "../.ssh" into the full real path
     if BLOCKED & set(folder.parts):
@@ -114,18 +123,24 @@ def search_in_files(path, query:str) -> str:
                 break
             if not any(file.lower().endswith(ext) for ext in text_file_extensions):
                 continue
+            if not os.path.isfile(os.path.join(parent, file)):
+                continue   # broken shortcut (symlink), nothing to open
             try:
                 with open(os.path.join(parent, file), "r", errors="replace") as f:
+                    character_count = 0
                     for i, line in enumerate(f, start=1):
                         if query.lower() in line.lower():
                             line = line.strip()
                             if len(line) > trim_count:
                                 line = line[:trim_count] + "... (Line too long, trimmed)"
-                            matches.append(f"Match in ({os.path.join(parent, file)}) on line {i}: {line}")
+
+                            matches.append(f"Match in ({os.path.join(parent, file)}) on line {i}, starts at character {character_count}, pass this as start_index to read_file: {line}")
                             match_count += 1
                             break
                         if i > MAX_LINE_COUNT:
                             break
+                        character_count += len(line)
+
             except PermissionError:
                 continue
 
