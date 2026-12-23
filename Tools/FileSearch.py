@@ -1,10 +1,43 @@
+from GUI.Events import events
+from Tools.Registry import tool
 import os
 from pathlib import Path
+
+
+text_file_extensions = [
+    ".txt", ".text", ".log", ".asc", ".nfo",
+    ".readme",
+
+    ".md", ".markdown", ".rst", ".adoc",
+    ".asciidoc", ".wiki", ".org", ".pod",
+
+    ".csv", ".tsv", ".json", ".jsonl",
+    ".xml", ".yaml", ".yml", ".toml",
+    ".ini", ".conf", ".properties",
+
+    ".py", ".js", ".ts", ".java", ".c", ".h",
+    ".cpp", ".cs", ".php", ".rb", ".go", ".rs",
+    ".swift", ".kt", ".sh", ".bash", ".bat",
+    ".ps1", ".pl", ".r", ".lua", ".sql",
+
+    ".html", ".htm", ".css", ".scss", ".sass",
+    ".less", ".svg", ".webmanifest",
+
+    ".eml", ".ics", ".vcf",
+
+    ".diff", ".patch", ".gitignore",
+    ".gitattributes", ".editorconfig",
+    ".dockerfile", ".makefile", ".gradle",
+    ".cmake"
+]
+SKIP_LIST = [".venv", ".git", "node_modules", "__pycache__"]
 home = Path.home()
-from GUI.Events import events
+
 MAX_ENTRIES = 200
 MAX_CHARS = 4000
-from Tools.Registry import tool
+
+MAX_LINE_COUNT = 10000
+MAX_MATCH_COUNT = 50
 
 @tool("Lists the files on the users system from a given path", path="The path of the directory to list")
 def list_directory(path:str) -> str:
@@ -55,3 +88,52 @@ def read_file(path: str) -> str:
         return "File does not exist."
     with open(file, "r", errors="replace") as f:
         return f.read(MAX_CHARS)
+
+@tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files")
+def search_in_files(path, query:str) -> str:
+    folder = Path(path).expanduser().resolve()  # turns "~/.ssh" or "../.ssh" into the full real path
+    if BLOCKED & set(folder.parts):
+        return f"{path} is not allowed"
+
+    if not os.path.isdir(folder):
+        return f"{path} is not a directory"
+
+    match_count = 0
+    matches = []
+    trim_count = 100
+
+    for (parent, folders, files) in os.walk(folder):
+        for sub_folder in folders.copy():
+            if sub_folder in SKIP_LIST or sub_folder in BLOCKED:
+                folders.remove(sub_folder)
+
+        if match_count >= MAX_MATCH_COUNT:
+            break
+        for file in files:
+            if match_count >= MAX_MATCH_COUNT:
+                break
+            if not any(file.lower().endswith(ext) for ext in text_file_extensions):
+                continue
+            try:
+                with open(os.path.join(parent, file), "r", errors="replace") as f:
+                    for i, line in enumerate(f, start=1):
+                        if query.lower() in line.lower():
+                            line = line.strip()
+                            if len(line) > trim_count:
+                                line = line[:trim_count] + "... (Line too long, trimmed)"
+                            matches.append(f"Match in ({os.path.join(parent, file)}) on line {i}: {line}")
+                            match_count += 1
+                            break
+                        if i > MAX_LINE_COUNT:
+                            break
+            except PermissionError:
+                continue
+
+    if not matches:
+        return f"No matches for {query}"
+
+    out = ""
+    if match_count >= MAX_MATCH_COUNT:
+        out = f"Showing the first {MAX_MATCH_COUNT} matches, there may be more, try a narrower folder or query:\n"
+
+    return out + "\n".join(matches)

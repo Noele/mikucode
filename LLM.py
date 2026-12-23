@@ -10,7 +10,7 @@ import atexit
 import uuid
 from GUI.Events import events
 from dataclasses import asdict
-
+import os
 import ctypes
 import signal
 from Tools.Registry import create_tool_definitions, get_tool_from_name
@@ -43,24 +43,29 @@ class LLM:
         if self.USE_AMD:
             command = [
                 "./llama-vulkan/llama-server",
-               "-m", "./models/qwen3.5-4b.gguf",
-               "--device", self.AMD_DEVICE, "-ngl", "99", "-np", "1"
+                "-m", "./models/qwen3.5-4b.gguf",
+                "--device", self.AMD_DEVICE, "-ngl", "99",
+                "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-ub", "256"
             ]
         else:
             command = [
-               "./llama.cpp/build/bin/llama-server",
-               "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf"
-                # "-m", "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"]
+                "./llama.cpp/build/bin/llama-server",
+                "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf"
+                # "-m", "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
             ]
+
+        env = os.environ.copy()
+        env.pop("VK_LOADER_DRIVERS_SELECT", None)
 
         self.process = subprocess.Popen(
             command + ["--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE),
-                       "--load-mode", "none"],
+                       "-np", "1", "--load-mode", "none"],
             # stdout=subprocess.DEVNULL,
             # stderr=subprocess.DEVNULL
             stdout=None,
             stderr=None,
             preexec_fn=die_with_parent,
+            env=env,
         )
 
         atexit.register(self.cleanup)
