@@ -273,5 +273,5 @@ class GUI(QMainWindow):
 
     def set_night(self, night):
         self.setStyleSheet(STYLE + NIGHT if night else STYLE)
-        self.night_button.setText("Day" if night else "Night")
+        self.night_button.setText("🌙" if night else "☀️")
         self.settings.setValue("night", night)
