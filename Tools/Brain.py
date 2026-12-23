@@ -2,7 +2,14 @@ from DataManager import data_manager
 from GUI.Events import events
 from Tools.Registry import tool
 
-@tool("Remember an item about the user, such as their name", item="The item to remember")
+@tool(
+    "Save a lasting fact about the user so you remember it in future chats. "
+    "Call this straight away, without being asked, whenever the user tells you something about "
+    "themselves that will still be true later: their name, pronouns, hobbies, projects, pets, "
+    "preferences, setup (e.g. 'I use Arch', 'my GPU is a 3060'), or how they want you to reply. "
+    "Do not save passing moods, one-off tasks, or things you already remember.",
+    item="One short fact in third person, e.g. 'Plays WoW as a shaman' or 'Prefers short answers'"
+)
 def remember(item:str) -> str:
     """
     Allows the LLM to remember things
