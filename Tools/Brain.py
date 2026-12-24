@@ -22,3 +22,23 @@ def remember(item:str) -> str:
     events.tool.emit("Remember", f"Remembering: {item}")
     data_manager.add_item_to_llm_memory(item)
     return f"\"{item}\" has been added to memory"
+
+@tool("Forget an item from memory using its index", index="The index of the item to forget")
+def forget(index:str):
+    index = index.strip()
+
+    if not index.isnumeric() or not isinstance(index, str):
+        return(f"{index} is not a whole number")
+
+    index = int(index)
+    if index < 1:
+        return "Index cannot be below 1, Memories start at 1"
+
+    if index > len(data_manager.memory):
+        return "Index is out of bounds"
+
+    removed_item = data_manager.remove_item_from_llm_memory(index)
+
+    events.tool.emit("Forget", f"Forgetting: {removed_item}")
+
+    return f"{removed_item} was removed from memory, if this was a mistake, call remember on it to undo"

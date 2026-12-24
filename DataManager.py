@@ -27,7 +27,7 @@ class DataManager:
         """
         message = self._system_message
         if self.memory:
-            message += "\n\nYou currently remember the following:\n" + "\n".join(f"- {i}" for i in self.memory)
+            message += "\n\nYou currently remember the following:\n" + "\n".join(f"{i+1}. {v}" for i, v in enumerate(self.memory))
         return {"role": "system", "content": message}
 
     def load_data(self) -> List[Message]:
@@ -119,5 +119,15 @@ class DataManager:
         item = " ".join(item.split())
         self.memory.append(item)
         self._save_llm_memory(self.memory)
+
+    def remove_item_from_llm_memory(self, index:int) -> str:
+        """
+        Removes an item from the llms memory
+        :param index: Index of the item to forget
+        :return: The item that was removed
+        """
+        forgotten_item = self.memory.pop(index-1)
+        self._save_llm_memory(self.memory)
+        return forgotten_item
 
 data_manager = DataManager()
