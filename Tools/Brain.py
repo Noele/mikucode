@@ -28,7 +28,7 @@ def forget(index:str):
     index = index.strip()
 
     if not index.isnumeric() or not isinstance(index, str):
-        return(f"{index} is not a whole number")
+        return f"{index} is not a whole number"
 
     index = int(index)
     if index < 1:
