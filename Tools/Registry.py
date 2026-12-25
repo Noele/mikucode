@@ -10,6 +10,10 @@ def tool(description, **parameter_help):
 
 
 def create_tool_definitions():
+    """
+    Converts the list of tools into the format Llama.cpp takes
+    :return: The dict of tools
+    """
     tool_definitions = []
     for name, info in TOOLS.items():
 

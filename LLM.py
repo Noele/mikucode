@@ -44,6 +44,7 @@ class LLM:
             command = [
                 "./llama-vulkan/llama-server",
                 "-m", "./models/qwen3.5-4b.gguf",
+                # "-m", "./models/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16.gguf", # Testing new model, ignore
                 "--device", self.AMD_DEVICE, "-ngl", "99",
                 "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-ub", "256"
             ]
@@ -144,6 +145,11 @@ class LLM:
         Null fields are not appended
         :return: List of message dicts, with empty fields left out
         """
+        # refresh the system prompt, so remember/forget show up straight away
+        prompt = data_manager.get_system_message()["content"]
+        summary = self.message_history[0].content.partition("Summary of the conversation so far:\n")[2]
+        self.message_history[0].content = f"{prompt}\n\nSummary of the conversation so far:\n{summary}" if summary else prompt
+
         internal_message_history = []
         for message in self.message_history:
             fields = asdict(message)
