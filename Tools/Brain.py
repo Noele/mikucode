@@ -25,6 +25,11 @@ def remember(item:str) -> str:
 
 @tool("Forget an item from memory using its index", index="The index of the item to forget")
 def forget(index:str):
+    """
+    Forget an item from memory using its index
+    :param index: Index of the memory to forget
+    :return: Success/Fail message
+    """
     index = index.strip()
 
     if not index.isnumeric() or not isinstance(index, str):

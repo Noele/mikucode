@@ -97,9 +97,14 @@ def read_file(path: str, start_index:str) -> str:
 
         return f"File too large, showing data from {start_index} to {start_index + MAX_CHARS} of {len(data)}\n{data[start_index:start_index + MAX_CHARS]}"
 
-
 @tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files, plain text, not a pattern")
 def search_in_files(path, query:str) -> str:
+    """
+    Searches text files in a folder for a string, skipping blocked and noisy folders
+    :param path: The folder to search
+    :param query: The plain text to look for
+    :return: Each match with its file, line number and start_index, or a message if nothing was found
+    """
     folder = Path(path).expanduser().resolve()  # turns "~/.ssh" or "../.ssh" into the full real path
     if BLOCKED & set(folder.parts):
         return f"{path} is not allowed"

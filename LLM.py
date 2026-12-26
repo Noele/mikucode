@@ -1,19 +1,18 @@
-import json
-
+from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
 from DataManager import data_manager
+from GUI.Events import events
+from dataclasses import asdict
 
+import json
 import requests
 import subprocess
 import atexit
 import uuid
-from GUI.Events import events
-from dataclasses import asdict
 import os
 import ctypes
 import signal
-from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow
 
 def die_with_parent():
     """

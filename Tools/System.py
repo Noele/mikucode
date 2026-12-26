@@ -9,6 +9,10 @@ from GUI.Events import events
 
 @tool("Gets live info about the user's PC: each GPU's temperature, load, power and VRAM use, plus the CPU name and OS")
 def get_system_info() -> str:
+    """
+    Gets live info about the user's PC: each GPU's temperature, load, power and VRAM use, plus the CPU name and OS
+    :return str: Info about the users system
+    """
     events.tool.emit("Get System Info", f"Fetching the systems information")
 
     if sys.platform != "linux":

@@ -92,4 +92,3 @@ def calculate(expression: str) -> str:
         return f"{expression} = {answer}"
     except Exception as e:
         return f"Error, could not work out {expression}: {e}"
-

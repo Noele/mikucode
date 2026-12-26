@@ -74,7 +74,6 @@ class GUI(QMainWindow):
             button.clicked.connect(action)
             header_row.addWidget(button)
 
-
         # the chat, a scrolling column of bubbles
         messages = QWidget()
         messages.setObjectName("messages")
