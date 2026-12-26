@@ -30,6 +30,7 @@ class LLM:
     KEEP_TURNS = 3 # How many messages to leave intact
     KEEP_TOOL_RESULTS = 3 # Same as turns, but for tools
 
+    MAX_TOOL_CALLS = 30
     USE_AMD = True
     AMD_DEVICE = "Vulkan1"
 
@@ -39,7 +40,7 @@ class LLM:
     def __init__(self):
         self.message_history = data_manager.load_data()
         self.tools = create_tool_definitions()
-
+        self.tool_call_count = 0
         if self.USE_AMD:
             command = [
                 "./llama-vulkan/llama-server",
@@ -186,13 +187,16 @@ class LLM:
         if role and message:
             self.append_message_to_history(role, message)
 
+        if role == "user":
+            self.tool_call_count = 0
+
+        request_data = {"messages": self._build_message_history(), "temperature": 0.7,}
+        if self.tool_call_count < self.MAX_TOOL_CALLS:
+            request_data["tools"] = self.tools
+
         resp = requests.post(
             self.SERVER_URL,
-            json={
-                "messages": self._build_message_history(),
-                "tools": self.tools,
-                "temperature": 0.7,
-            },
+            json=request_data,
         )
         if resp.status_code == 200:
             if resp.json()["choices"][0]["message"].get("tool_calls"):
@@ -242,6 +246,7 @@ class LLM:
 
         if msg.get("tool_calls"):
             for call in msg["tool_calls"]:
+                self.tool_call_count += 1
                 name = call["function"]["name"]
                 raw_args = call["function"]["arguments"]
                 call_id = str(uuid.uuid4())
