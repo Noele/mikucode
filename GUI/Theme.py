@@ -42,6 +42,17 @@ STYLE = """
     #code_top QLabel { color: #dbe4e8; font-size: 13px; }
     #code_text { color: #eef4f5; font-family: "JetBrains Mono", monospace; font-size: 14px; padding: 12px 14px 14px 14px; }
 
+    /* approval cards */
+    #approval { background: #ffffff; border: 1px solid #c4ced4; border-left: 4px solid #e0356b; border-radius: 12px; }
+    #approval_args { color: #55626b; font-family: "JetBrains Mono", monospace; font-size: 13px; }
+    #approve_allow, #approve_always, #approve_deny { padding: 7px 16px; border-radius: 9px; font-size: 14px; }
+    #approve_allow { background: #16a5a5; }
+    #approve_allow:hover { background: #12939a; }
+    #approve_always { background: #ffffff; color: #0c7a80; border: 1px solid #12939a; }
+    #approve_always:hover { background: #e6f4f5; }
+    #approve_deny { background: #ffffff; color: #55626b; border: 1px solid #b9c5cb; }
+    #approve_deny:hover { background: #fbdfe8; color: #8c1440; border-color: #e0356b; }
+
     /* message box and send button */
     QLineEdit { background: #ffffff; border: 1px solid #c4ced4; border-radius: 14px; padding: 13px 16px; selection-background-color: #16a5a5; }
     QLineEdit:focus { border-color: #12939a; }
@@ -75,6 +86,13 @@ NIGHT = """
     #Error { background: #4a1f31; color: #ffc2d6; }
     #code { background: #101316; }
     #code_top { background: #2a3239; }
+    #approval { background: #1f252a; border-color: #46525b; border-left-color: #e0356b; }
+    #approval_args { color: #a3b0b8; }
+    #approve_always, #approve_deny { background: #252c32; }
+    #approve_always { color: #4fd0cf; border-color: #4fd0cf; }
+    #approve_always:hover { background: #2b4349; }
+    #approve_deny { color: #a3b0b8; border-color: #46525b; }
+    #approve_deny:hover { background: #4a1f31; color: #ffc2d6; border-color: #e0356b; }
 
     QLineEdit { background: #252c32; border-color: #46525b; }
     QLineEdit:focus { border-color: #4fd0cf; }

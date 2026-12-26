@@ -2,9 +2,21 @@ from typing import Callable
 
 TOOLS = {}
 
-def tool(description, **parameter_help):
+def tool(description, approval_required=False, **parameter_help):
+    """
+    Registers a function as a tool Miku can call
+    :param description: What the tool does, shown to Miku
+    :param approval_required: If True, the user is asked to Allow or Deny each time Miku tries to use it
+    :param parameter_help: A description for each of the function's parameters, by name
+    :return: The decorator, which registers the function and returns it unchanged
+    """
     def register(function):
-        TOOLS[function.__name__] = {"function": function, "description": description, "parameters": parameter_help}
+        TOOLS[function.__name__] = {
+            "function": function,
+            "description": description,
+            "parameters": parameter_help,
+            "approval_required": approval_required,
+        }
         return function
     return register
 
@@ -36,6 +48,18 @@ def create_tool_definitions():
             definition["function"]["parameters"]["required"].append(parameter)
         tool_definitions.append(definition)
     return tool_definitions
+
+def needs_approval(tool_name:str) -> bool:
+    """
+    Checks whether a tool has to be approved by the user before it runs
+    :param tool_name: The name of the tool
+    :return: True if it needs approval, False if not, or if there's no tool by that name
+    """
+    entry = TOOLS.get(tool_name)
+    if entry is None:
+        return False
+    return entry["approval_required"]
+
 
 def get_tool_from_name(tool_name:str) -> Callable | None:
     entry = TOOLS.get(tool_name)

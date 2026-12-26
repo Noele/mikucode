@@ -13,7 +13,7 @@ from dataclasses import asdict
 import os
 import ctypes
 import signal
-from Tools.Registry import create_tool_definitions, get_tool_from_name
+from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval
 
 def die_with_parent():
     """
@@ -258,6 +258,8 @@ class LLM:
                     tool = get_tool_from_name(name)
                     if tool is None:
                         tool_response = f"Error, there is no tool called {name}"
+                    elif needs_approval(name) and not events.ask_approval(name, json.dumps(args, indent=2, ensure_ascii=False)):
+                        tool_response = "The user declined to run this tool. Tell them, and don't try it again unless they ask"
                     else:
                         tool_response = tool(**args)
                 except json.JSONDecodeError as e:

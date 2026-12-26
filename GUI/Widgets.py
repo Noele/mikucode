@@ -122,6 +122,64 @@ class CodeBlock(QFrame):
         self.copy_button.setText("Copied")
         QTimer.singleShot(1200, self.copy_button, lambda: self.copy_button.setText("Copy"))
 
+class ApprovalCard(QFrame):
+    """
+    A card in the chat that asks whether Miku may run a tool, with Allow / Always allow / Deny.
+    Once answered, the buttons are swapped for the choice, so the chat shows what was decided
+    """
+    def __init__(self, name, arguments, on_answer):
+        """
+        Builds the card
+        :param name: The name of the tool Miku wants to run
+        :param arguments: The tool's arguments, shown as plain text
+        :param on_answer: Function called with "allow", "always" or "deny" when a button is clicked
+        """
+        super().__init__()
+        self.setObjectName("approval")
+        self.on_answer = on_answer
+
+        title = QLabel(f"Miku wants to use <b>{name}</b>")
+        details = QLabel(arguments)
+        details.setObjectName("approval_args")
+        details.setTextFormat(Qt.TextFormat.PlainText)
+        details.setWordWrap(True)
+        details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.buttons = QWidget()
+        row = QHBoxLayout(self.buttons)
+        row.setContentsMargins(0, 4, 0, 0)
+        row.setSpacing(8)
+        for label, choice in (("Allow", "allow"), ("Always allow", "always"), ("Deny", "deny")):
+            button = QPushButton(label)
+            button.setObjectName(f"approve_{choice}")
+            button.clicked.connect(lambda _=False, c=choice: self.answer(c))
+            row.addWidget(button)
+        row.addStretch()
+
+        self.result = QLabel()
+        self.result.setObjectName("Tool")
+        self.result.hide()
+
+        column = QVBoxLayout(self)
+        column.setContentsMargins(16, 12, 16, 12)
+        column.setSpacing(6)
+        column.addWidget(title)
+        column.addWidget(details)
+        column.addWidget(self.buttons)
+        column.addWidget(self.result)
+
+    def answer(self, choice) -> None:
+        """
+        Swaps the buttons for the user's choice and passes it on
+        :param choice: "allow", "always" or "deny"
+        :return: None
+        """
+        self.buttons.hide()
+        self.result.setText({"allow": "✓  Allowed", "always": "✓  Always allowed", "deny": "✗  Denied"}[choice])
+        self.result.show()
+        self.on_answer(choice)
+
+
 class TitleBar(QWidget):
     """
     The top of the window. Drag it to move the window, double click it to maximise

@@ -11,7 +11,7 @@ from LLM import llm
 
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
-from GUI.Widgets import CODE, Bubble, CodeBlock, Equalizer, Screensaver, TitleBar
+from GUI.Widgets import CODE, ApprovalCard, Bubble, CodeBlock, Equalizer, Screensaver, TitleBar
 
 
 class LLMWorker(QThread):
@@ -149,6 +149,7 @@ class GUI(QMainWindow):
         events.status.connect(self.on_status)
         events.message.connect(self.add_message)
         events.tool.connect(self.on_tool)
+        events.approval.connect(self.on_approval)
 
         # what happens when you click or press enter
         self.send_button.clicked.connect(self.send_message)
@@ -241,6 +242,17 @@ class GUI(QMainWindow):
     def on_tool(self, toolname, message):
         self.add_message("Tool", f"✓  {message}")
 
+    def on_approval(self, name, arguments) -> None:
+        """
+        Shows a card asking whether Miku may run a tool. Her worker thread waits until it's answered
+        :param name: The name of the tool Miku wants to run
+        :param arguments: The tool's arguments, as text
+        :return: None
+        """
+        self.welcome.hide()
+        self.chat.show()
+        self.messages.addWidget(ApprovalCard(name, arguments, events.answer_approval))
+
     def on_status(self, text):
         self.statusBar().showMessage(text)
         self.screensaver.status = text
@@ -267,6 +279,7 @@ class GUI(QMainWindow):
     def closeEvent(self, event):
         # stop the server first, so a reply in progress ends instead of hanging
         if self.worker and self.worker.isRunning():
+            events.answer_approval("deny")  # if she's waiting on an approval card, let her go
             llm.cleanup()
             self.worker.wait()
         event.accept()
