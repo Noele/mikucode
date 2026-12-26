@@ -2,11 +2,13 @@ from typing import Callable
 
 TOOLS = {}
 
-def tool(description, approval_required=False, **parameter_help):
+def tool(description, approval_required=False, prompt_always_allow=True, **parameter_help):
     """
     Registers a function as a tool Miku can call
     :param description: What the tool does, shown to Miku
     :param approval_required: If True, the user is asked to Allow or Deny each time Miku tries to use it
+    :param prompt_always_allow: If False, the approval card has no "Always allow" button, so the user is asked
+                                every time. For risky tools, like deleting files
     :param parameter_help: A description for each of the function's parameters, by name
     :return: The decorator, which registers the function and returns it unchanged
     """
@@ -16,6 +18,7 @@ def tool(description, approval_required=False, **parameter_help):
             "description": description,
             "parameters": parameter_help,
             "approval_required": approval_required,
+            "prompt_always_allow": prompt_always_allow,
         }
         return function
     return register
@@ -59,6 +62,19 @@ def needs_approval(tool_name:str) -> bool:
     if entry is None:
         return False
     return entry["approval_required"]
+
+
+def can_always_allow(tool_name:str) -> bool:
+    """
+    Checks whether the user may choose "Always allow" for a tool
+    :param tool_name: The name of the tool
+    :return: True if "Always allow" can be offered, False if the tool must be approved every time,
+             or if there's no tool by that name
+    """
+    entry = TOOLS.get(tool_name)
+    if entry is None:
+        return False
+    return entry["prompt_always_allow"]
 
 
 def get_tool_from_name(tool_name:str) -> Callable | None:

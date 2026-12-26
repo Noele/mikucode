@@ -127,11 +127,12 @@ class ApprovalCard(QFrame):
     A card in the chat that asks whether Miku may run a tool, with Allow / Always allow / Deny.
     Once answered, the buttons are swapped for the choice, so the chat shows what was decided
     """
-    def __init__(self, name, arguments, on_answer):
+    def __init__(self, name, arguments, allow_always, on_answer):
         """
         Builds the card
         :param name: The name of the tool Miku wants to run
         :param arguments: The tool's arguments, shown as plain text
+        :param allow_always: Whether to show the "Always allow" button
         :param on_answer: Function called with "allow", "always" or "deny" when a button is clicked
         """
         super().__init__()
@@ -150,6 +151,8 @@ class ApprovalCard(QFrame):
         row.setContentsMargins(0, 4, 0, 0)
         row.setSpacing(8)
         for label, choice in (("Allow", "allow"), ("Always allow", "always"), ("Deny", "deny")):
+            if choice == "always" and not allow_always:
+                continue
             button = QPushButton(label)
             button.setObjectName(f"approve_{choice}")
             button.clicked.connect(lambda _=False, c=choice: self.answer(c))

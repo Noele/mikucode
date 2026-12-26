@@ -242,16 +242,17 @@ class GUI(QMainWindow):
     def on_tool(self, toolname, message):
         self.add_message("Tool", f"✓  {message}")
 
-    def on_approval(self, name, arguments) -> None:
+    def on_approval(self, name, arguments, allow_always) -> None:
         """
         Shows a card asking whether Miku may run a tool. Her worker thread waits until it's answered
         :param name: The name of the tool Miku wants to run
         :param arguments: The tool's arguments, as text
+        :param allow_always: Whether the card offers "Always allow"
         :return: None
         """
         self.welcome.hide()
         self.chat.show()
-        self.messages.addWidget(ApprovalCard(name, arguments, events.answer_approval))
+        self.messages.addWidget(ApprovalCard(name, arguments, allow_always, events.answer_approval))
 
     def on_status(self, text):
         self.statusBar().showMessage(text)
