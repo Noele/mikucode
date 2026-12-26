@@ -1,0 +1,5 @@
+PySide6>=6.12.1
+pygments>=2.21.0
+requests>=2.34.2
+ddgs>=9.16.1
+trafilatura>=2.4.0
