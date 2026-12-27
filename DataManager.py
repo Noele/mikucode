@@ -116,7 +116,7 @@ class DataManager:
         Loads the llms memory
         :return List[str]: The loaded memory
         """
-        memory = [] self.SERVER_ENV
+        memory = []
         if os.path.exists(self.memory_path):
             with open(self.memory_path, "r") as f:
                 memory = [line.strip() for line in f if line.strip()]
