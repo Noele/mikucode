@@ -19,3 +19,4 @@ class Message:
     content:str
     tool_call_id: str
     tool_calls: List[ToolCall]
+    hidden: bool = False  # kept for the llm, but not shown in the chat window

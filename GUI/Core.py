@@ -151,7 +151,7 @@ class GUI(QMainWindow):
         events.approval.connect(self.on_approval)
 
         # what happens when you click or press enter
-        self.send_button.clicked.connect(self.send_message)
+        self.send_button.clicked.connect(self.on_send_button)
         self.input.returnPressed.connect(self.send_message)
         self.new_chat_button.clicked.connect(self.new_chat)
         self.chat_list.itemClicked.connect(self.open_chat)
@@ -195,6 +195,8 @@ class GUI(QMainWindow):
         self.chat.hide()
 
         for message in llm.message_history:
+            if message.hidden:
+                continue
             if message.role == "user":
                 self.add_message("You", message.content)
             elif message.role == "assistant" and message.content:
@@ -222,6 +224,26 @@ class GUI(QMainWindow):
                 self.messages.addWidget(Bubble(name, parts[i]))
             if i + 1 < len(parts):
                 self.messages.addWidget(CodeBlock(parts[i + 1].strip().lower(), parts[i + 2]))
+
+    def on_send_button(self):
+        """
+        The send button is also the stop button while Miku is working
+        :return: None
+        """
+        if self.worker and self.worker.isRunning():
+            self.stop_message()
+        else:
+            self.send_message()
+
+    def stop_message(self):
+        """
+        Asks Miku to wrap up. She finishes what she's doing, then replies without any more tools
+        :return: None
+        """
+        llm.stop_requested = True
+        events.answer_approval("deny")  # if she's waiting on an approval card, let her go
+        self.send_button.setEnabled(False)
+        self.send_button.setText("Stopping...")
 
     def send_message(self):
         text = self.input.text().strip()
@@ -271,8 +293,11 @@ class GUI(QMainWindow):
 
     def set_busy(self, busy):
         self.input.setEnabled(not busy)
-        self.send_button.setEnabled(not busy)
-        self.send_button.setText("Thinking..." if busy else "Send")
+        self.send_button.setEnabled(True)
+        self.send_button.setText("Stop" if busy else "Send")
+        self.send_button.setObjectName("stop" if busy else "send")
+        self.send_button.style().unpolish(self.send_button)  # so the new name's style applies
+        self.send_button.style().polish(self.send_button)
         self.sidebar.setEnabled(not busy)
         self.equalizer.set_playing(busy)
 

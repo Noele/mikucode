@@ -77,7 +77,8 @@ class DataManager:
         :return: The messages of that chat
         """
         self.current = chat_id
-        return [Message(m["role"], m["content"], m.get("tool_call_id"), m.get("tool_calls"))
+        return [Message(m["role"], m["content"], m.get("tool_call_id"), m.get("tool_calls"),
+                        m.get("hidden", False))
                 for m in self.chats[chat_id]["messages"]]
 
     def save_data(self, data, title=None):

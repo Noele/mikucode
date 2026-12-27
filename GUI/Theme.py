@@ -59,6 +59,8 @@ STYLE = """
     QPushButton { background: #23282d; color: #ffffff; border: none; border-radius: 12px; padding: 13px 22px; font-weight: 700; }
     QPushButton:hover { background: #e0356b; }
     QPushButton:disabled { background: #b4bfc5; color: #3c464d; }
+    #stop { background: #8c1440; }
+    #stop:hover { background: #e0356b; }
     #copy { background: transparent; color: #dbe4e8; font-size: 13px; font-weight: 400; padding: 3px 8px; border-radius: 6px; }
     #copy:hover { background: #4a555e; }
 
@@ -99,5 +101,7 @@ NIGHT = """
     #send { background: #e0356b; }
     #send:hover { background: #f0588a; }
     #send:disabled { background: #38424a; color: #a3b0b8; }
+    #stop { background: #8c1440; }
+    #stop:hover { background: #e0356b; }
     QScrollBar::handle:vertical { background: #46525b; }
 """

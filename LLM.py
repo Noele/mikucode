@@ -61,7 +61,7 @@ class LLM:
         Replaces old tool results with short summaries to free up context
         :param keep: How many of the newest results to leave alone
         """
-        question = [m.content for m in self.message_history if m.role == "user"][-1]
+        question = [m.content for m in self.message_history if m.role == "user" and not m.hidden][-1]
         tool_messages = [m for m in self.message_history if m.role == "tool"]
 
         for message in tool_messages[:-keep]:
@@ -93,7 +93,7 @@ class LLM:
         """
         Replaces older messages with a summary, stored in the system prompt
         """
-        user_indexes = [i for i, m in enumerate(self.message_history) if m.role == "user"]
+        user_indexes = [i for i, m in enumerate(self.message_history) if m.role == "user" and not m.hidden]
         if len(user_indexes) <= self.KEEP_TURNS:
             return
 
@@ -137,6 +137,7 @@ class LLM:
         internal_message_history = []
         for message in self.message_history:
             fields = asdict(message)
+            fields.pop("hidden")  # only for the GUI, the server doesn't need it
             internal_message_history.append({k: v for k, v in fields.items() if v is not None})
         return internal_message_history
 
@@ -148,16 +149,17 @@ class LLM:
         self.process.terminate()
         self.process.wait()
 
-    def append_message_to_history(self, role, message, tool_call_id=None, tool_calls=None) -> None:
+    def append_message_to_history(self, role, message:str, tool_call_id=None, tool_calls=None, hidden=False) -> None:
         """
         Appends a message to the message history, does not prompt the llm to respond
         :param role: The role of the entity (asssistant/tool/user)
         :param message: The message content to be appended
         :param tool_call_id: Optionally a tool call id for cross-referencing tool responses
         :param tool_calls: Optionally which tools has been invoked during the message
+        :param hidden: Optionally keeps the message out of the chat window, the llm still sees it
         :return:
         """
-        self.message_history.append(Message(role, message, tool_call_id, tool_calls))
+        self.message_history.append(Message(role, message, tool_call_id, tool_calls, hidden))
 
     def send_and_receive_llm_message(self, role=None, message=None) -> LLMResponse | None:
         """
@@ -172,9 +174,14 @@ class LLM:
 
         if role == "user":
             self.tool_call_count = 0
+            self.stop_requested = False
+
+        if self.stop_requested:
+            self.append_message_to_history("user", "The user pressed stop while you were working. Don't call any more tools. Tell them you were stopped early, and summarise what you've found so far.", hidden=True)
 
         request_data = {"messages": self._build_message_history(), "temperature": 0.7,}
-        if self.tool_call_count < self.MAX_TOOL_CALLS:
+
+        if self.tool_call_count < self.MAX_TOOL_CALLS and not self.stop_requested:
             request_data["tools"] = self.tools
 
         resp = requests.post(
