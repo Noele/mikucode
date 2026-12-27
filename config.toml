@@ -1,0 +1,20 @@
+[server]
+server_port = "8080"
+path = "./llama-vulkan/llama-server"
+
+[server.env]
+set = {}   # e.g. { CUDA_VISIBLE_DEVICES = "0" }   # added or changed for the server
+unset = ["VK_LOADER_DRIVERS_SELECT"]   # removed for the server
+
+[llm]
+context_size = 16384
+model_path = "./models/qwen3.5-4b.gguf"
+device = "Vulkan1" # Vulkan# or CUDA# (Run "llama-server --list-devices" to see these)
+flags = [
+    "-fa", "on",
+    "-ctk", "q8_0",
+    "-ctv", "q8_0",
+    "-ub", "256",
+    "-ngl", "99"
+]
+

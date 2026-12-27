@@ -10,7 +10,6 @@ import requests
 import subprocess
 import atexit
 import uuid
-import os
 import ctypes
 import signal
 
@@ -22,16 +21,11 @@ def die_with_parent():
     ctypes.CDLL("libc.so.6").prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 class LLM:
-    SERVER_PORT = "8080"
-    SERVER_URL = f"http://localhost:{SERVER_PORT}/v1/chat/completions"
-    CONTEXT_SIZE = 16384
     COMPACT_AT = 0.7  # Summarise when 70% full
     KEEP_TURNS = 3 # How many messages to leave intact
     KEEP_TOOL_RESULTS = 3 # Same as turns, but for tools
 
     MAX_TOOL_CALLS = 30
-    USE_AMD = True
-    AMD_DEVICE = "Vulkan1"
 
     """
     Main LLM class, handles sending and receiving messages, tool calls
@@ -40,33 +34,23 @@ class LLM:
         self.message_history = data_manager.load_data()
         self.tools = create_tool_definitions()
         self.tool_call_count = 0
-        if self.USE_AMD:
-            command = [
-                "./llama-vulkan/llama-server",
-                "-m", "./models/qwen3.5-4b.gguf",
-                # "-m", "./models/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16.gguf", # Testing new model, ignore
-                "--device", self.AMD_DEVICE, "-ngl", "99",
-                "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-ub", "256"
-            ]
-        else:
-            command = [
-                "./llama.cpp/build/bin/llama-server",
-                "-m", "./models/Qwen3.5-9B-Q4_K_M.gguf"
-                # "-m", "./models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
-            ]
 
-        env = os.environ.copy()
-        env.pop("VK_LOADER_DRIVERS_SELECT", None)
+        command = [
+            data_manager.SERVER_PATH,
+            "-m", data_manager.MODEL_PATH,
+            # "-m", "./models/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16.gguf", # Testing new model, ignore
+            "--device", data_manager.DEVICE, *data_manager.FLAGS
+        ]
 
         self.process = subprocess.Popen(
-            command + ["--port", self.SERVER_PORT, "-c", str(self.CONTEXT_SIZE),
+            command + ["--port", data_manager.SERVER_PORT, "-c", str(data_manager.CONTEXT_SIZE),
                        "-np", "1", "--load-mode", "none"],
             # stdout=subprocess.DEVNULL,
             # stderr=subprocess.DEVNULL
             stdout=None,
             stderr=None,
             preexec_fn=die_with_parent,
-            env=env,
+            env=data_manager.SERVER_ENV,
         )
 
         atexit.register(self.cleanup)
@@ -88,7 +72,7 @@ class LLM:
             events.status.emit("Miku is summarising old tool results...")
             try:
                 resp = requests.post(
-                    self.SERVER_URL,
+                    data_manager.SERVER_URL,
                     json={
                         "messages": [{"role": "user",
                                       "content": f"Summarise this tool result in under 80 words. Keep names, numbers, links, file paths and anything useful for this request: {question}\n\nTool result:\n{message.content}"}],
@@ -121,7 +105,7 @@ class LLM:
         events.status.emit("Miku is summarising the chat...")
         try:
             resp = requests.post(
-                self.SERVER_URL,
+                data_manager.SERVER_URL,
                 json={
                     "messages": [{"role": "user",
                                   "content": "Summarise this conversation in under 300 words. Keep names, file paths, decisions and anything unfinished.\n" + old_summary + "\n\n" + transcript}],
@@ -194,7 +178,7 @@ class LLM:
             request_data["tools"] = self.tools
 
         resp = requests.post(
-            self.SERVER_URL,
+            data_manager.SERVER_URL,
             json=request_data,
         )
         if resp.status_code == 200:
@@ -214,7 +198,7 @@ class LLM:
         """
         try:
             response = requests.post(
-                self.SERVER_URL,
+                data_manager.SERVER_URL,
                 json={
                     "messages": [{"role": "user",
                                   "content": f"Write a title of 2 to 5 words for a chat that starts with the message below. Reply with only the title.\n\n{prompt[:1000]}"}],
@@ -285,7 +269,7 @@ class LLM:
 
         # rough guess: 1 token is about 3 characters
         tokens = response.json()["usage"]["total_tokens"] + sum(len(res[1]) for res in responses) // 3
-        if tokens > self.CONTEXT_SIZE * self.COMPACT_AT:
+        if tokens > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
             self._summarise_tool_results(max(self.KEEP_TOOL_RESULTS, len(responses)))
 
         return self.send_and_receive_llm_message()
@@ -298,7 +282,7 @@ class LLM:
         """
         llm_response = response.json()["choices"][0]["message"]["content"]
         self.append_message_to_history("assistant", llm_response)
-        if response.json()["usage"]["total_tokens"] > self.CONTEXT_SIZE * self.COMPACT_AT:
+        if response.json()["usage"]["total_tokens"] > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
             self._compact_history()
 
         # name the chat the first time it's saved
