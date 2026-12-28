@@ -184,7 +184,7 @@ class LLM:
         :param message: The message to be appended to the history
         :return: Either a response message from the LLM, or None
         """
-        events.status.emit(f"Miku is thinking...")
+        events.status.emit("Miku is thinking...")
         if role and message:
             self.append_message_to_history(role, message)
 
