@@ -233,10 +233,15 @@ class LLM:
             )
             response.raise_for_status()
             title = response.json()["choices"][0]["message"]["content"]
-            return title.strip().strip('"*')[:60] or None
+            title = title.strip().strip('"*')[:60]
+        except requests.exceptions.Timeout:
+            print("create_title_from_llm_call timed out asking the LLM for a title. using a truncated prompt instead.")
+            title = prompt.strip()[:60]
         except Exception as e:
-            print(f"Could not create a title: {e}")
-            return None
+            print(f"Could not create a title, using a truncated prompt instead, error: {e}")
+            title = prompt.strip()[:60]
+
+        return title if title else "new set"
 
     def _handle_tool_call(self, response: requests.Response) -> LLMResponse | None:
         """
