@@ -39,15 +39,12 @@ class LLM:
         command = [
             data_manager.SERVER_PATH,
             "-m", data_manager.MODEL_PATH,
-            # "-m", "./models/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16.gguf", # Testing new model, ignore
             "--device", data_manager.DEVICE, *data_manager.FLAGS
         ]
 
         self.process = subprocess.Popen(
             command + ["--port", data_manager.SERVER_PORT, "-c", str(data_manager.CONTEXT_SIZE),
                        "-np", "1", "--load-mode", "none"],
-            # stdout=subprocess.DEVNULL,
-            # stderr=subprocess.DEVNULL
             stdout=None,
             stderr=None,
             preexec_fn=die_with_parent,
