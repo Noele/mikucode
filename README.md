@@ -22,7 +22,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Put a model in `models/` and set its path in `LLM.py`.
+Put a model in `models/` and set its path in `config.toml`.
 
 ## Run
 
