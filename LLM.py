@@ -113,8 +113,9 @@ class LLM:
 
         cut = user_indexes[-self.KEEP_TURNS]
         old_summary = self.message_history[last_summary].content if last_summary else ""
-        transcript = "\n".join(f"{m.role}: {m.content[:self.SUMMARY_MESSAGE_CHARS]}"
-                              for m in self.message_history[start:cut] if m.content)
+        transcript = "\n".join(
+            f"{m.role}: {m.content[:self.SUMMARY_MESSAGE_CHARS]}{' ... (shortened)' if len(m.content) > self.SUMMARY_MESSAGE_CHARS else ''}"
+            for m in self.message_history[start:cut] if m.content)
 
         events.status.emit("Miku is summarising the chat...")
         try:
