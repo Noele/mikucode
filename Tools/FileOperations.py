@@ -1,4 +1,5 @@
 import send2trash
+import sys
 from GUI.Events import events
 from Tools.Registry import tool
 from Helpers.FileConstants import BLOCKED
@@ -18,12 +19,24 @@ def delete_file(path: str) -> str:
     if not file.exists():
         return "The provided file or directory does not exist"
 
-    if BLOCKED & set(file.parts):
-        return "File restricted."
-
     home = Path.home()
-    if file == home or home not in file.parents:
-        return "Only files inside the home folder can be deleted, not the home folder itself"
+
+    if sys.platform == "win32":
+        if {name.lower() for name in BLOCKED} & {part.lower() for part in file.parts}:
+            return "File restricted."
+
+        in_home = str(home).lower() in {str(parent).lower() for parent in file.parents}
+        on_other_drive = not str(file).lower().startswith("c:") and file.parent != file
+        if not (in_home or on_other_drive):
+            return "Only files inside the home folder or other drives can be deleted, and not the home folder itself"
+    else:
+        if BLOCKED & set(file.parts):
+            return "File restricted."
+
+        in_home = home in file.parents
+        on_other_drive = str(file).startswith("/mnt/")
+        if not (in_home or on_other_drive):
+            return "Only files inside the home folder or other drives can be deleted, and not the home folder itself"
 
     if Path(path).expanduser().absolute() != file:
         return "Symlinked files are not supported for deletion, use absolute paths"
