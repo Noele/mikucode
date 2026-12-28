@@ -1,3 +1,5 @@
+from os import kill
+
 from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -163,7 +165,11 @@ class LLM:
         :return:
         """
         self.process.terminate()
-        self.process.wait()
+        try:
+            self.process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
 
     def append_message_to_history(self, role, message:str, tool_call_id=None, tool_calls=None, hidden=False) -> None:
         """
