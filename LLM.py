@@ -24,6 +24,7 @@ class LLM:
     COMPACT_AT = 0.7  # Summarise when 70% full
     KEEP_TURNS = 3 # How many messages to leave intact
     KEEP_TOOL_RESULTS = 3 # Same as turns, but for tools
+    SUMMARY_MESSAGE_CHARS = 2000  # Longest a single message may be when it's sent to the summariser
 
     MAX_TOOL_CALLS = 30
 
@@ -89,18 +90,31 @@ class LLM:
 
             message.content = f"[Summary] {summary}"
 
+    def _last_summary_index(self) -> int:
+        """
+        Finds the newest summary in the history. Everything before it is covered by that summary
+        :return: The index of the newest "summary" message, or 0 if the chat has never been summarised
+        """
+        for i in range(len(self.message_history) - 1, 0, -1):
+            if self.message_history[i].role == "summary":
+                return i
+        return 0
+
     def _compact_history(self):
         """
-        Replaces older messages with a summary, stored in the system prompt
+        Summarises the older messages. Nothing is removed from the message history, the summary is added as a
+        message under the "summary" role, and _build_message_history only sends it plus the messages after it
         """
-        user_indexes = [i for i, m in enumerate(self.message_history) if m.role == "user" and not m.hidden]
+        last_summary = self._last_summary_index()
+        start = last_summary + 1  # the first message that isn't covered by a summary yet
+        user_indexes = [i for i, m in enumerate(self.message_history) if i >= start and m.role == "user" and not m.hidden]
         if len(user_indexes) <= self.KEEP_TURNS:
             return
 
         cut = user_indexes[-self.KEEP_TURNS]
-        prompt = data_manager.get_system_message()["content"]
-        old_summary = self.message_history[0].content.partition("Summary of the conversation so far:\n")[2]
-        transcript = "\n".join(f"{m.role}: {m.content}" for m in self.message_history[1:cut] if m.content)
+        old_summary = self.message_history[last_summary].content if last_summary else ""
+        transcript = "\n".join(f"{m.role}: {m.content[:self.SUMMARY_MESSAGE_CHARS]}"
+                              for m in self.message_history[start:cut] if m.content)
 
         events.status.emit("Miku is summarising the chat...")
         try:
@@ -120,22 +134,26 @@ class LLM:
             return
 
         if summary:
-            system = Message("system", f"{prompt}\n\nSummary of the conversation so far:\n{summary}", None, None)
-            self.message_history = [system] + self.message_history[cut:]
+            self.message_history.insert(cut, Message("summary", summary, None, None, True))
 
-    def _build_message_history(self):
+    def _build_message_history(self) -> list[dict]:
         """
         Builds the message history from the "Message" list, formatted correctly for the HTTP request
-        Null fields are not appended
-        :return: List of message dicts, with empty fields left out
+        :return: List of message dicts
         """
         # refresh the system prompt, so remember/forget show up straight away
         prompt = data_manager.get_system_message()["content"]
-        summary = self.message_history[0].content.partition("Summary of the conversation so far:\n")[2]
-        self.message_history[0].content = f"{prompt}\n\nSummary of the conversation so far:\n{summary}" if summary else prompt
+        self.message_history[0].content = prompt
+
+        # the model gets the system prompt with the newest summary, then only the messages after that summary
+        last_summary = self._last_summary_index()
+        system = self.message_history[0]
+        if last_summary:
+            summary = self.message_history[last_summary].content
+            system = Message("system", f"{prompt}\n\nSummary of the conversation so far:\n{summary}", None, None)
 
         internal_message_history = []
-        for message in self.message_history:
+        for message in [system] + self.message_history[last_summary + 1:]:
             fields = asdict(message)
             fields.pop("hidden")  # only for the GUI, the server doesn't need it
             internal_message_history.append({k: v for k, v in fields.items() if v is not None})
