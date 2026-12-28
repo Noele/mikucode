@@ -25,14 +25,14 @@ class LLMWorker(QThread):
         super().__init__()
         self.text = text
 
-    def run(self):
-        history_length = len(llm.message_history)
+    def run(self) -> None:
+        history_before = list(llm.message_history)
         try:
             reply = llm.send_and_receive_llm_message("user", self.text)
             self.reply_ready.emit(reply.message)
         except Exception as e:
             # forget the failed turn, so it doesn't break the next message too
-            del llm.message_history[history_length:]
+            llm.message_history[:] = history_before
             self.failed.emit(str(e))
 
 
