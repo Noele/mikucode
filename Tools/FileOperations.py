@@ -7,6 +7,12 @@ from pathlib import Path
 
 @tool("Sends a file or directory to the trash bin in a recoverable way", path="The full absolute path of the file or directory to send to the trash", approval_required=True, prompt_always_allow=False)
 def delete_file(path: str) -> str:
+    """
+    Sends a file or directory to the system trash. Only paths inside the home folder or on
+    other drives are allowed, never the home folder itself, protected folders like .ssh, or symlinks
+    :param path: The absolute path of the file or directory to delete
+    :return: A message for Miku saying it was sent to the trash, or why it wasn't
+    """
     events.tool.emit("Delete File", f"Sending {path} to the trash bin")
 
     if not isinstance(path, str):
@@ -34,7 +40,7 @@ def delete_file(path: str) -> str:
             return "File restricted."
 
         in_home = home in file.parents
-        on_other_drive = str(file).startswith("/mnt/")
+        on_other_drive = str(file).startswith(("/mnt/", "/run/media/"))
         if not (in_home or on_other_drive):
             return "Only files inside the home folder or other drives can be deleted, and not the home folder itself"
 
