@@ -1,6 +1,6 @@
 from os import kill
 
-from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow
+from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow, format_arguments
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
 from DataManager import data_manager
@@ -277,7 +277,7 @@ class LLM:
                         tool_response = f"Error, there is no tool called {name}"
                     elif self.stop_requested:
                         tool_response = "skipped, the user stopped you"
-                    elif needs_approval(name) and not events.ask_approval(name, json.dumps(args, indent=2, ensure_ascii=False), can_always_allow(name)):
+                    elif needs_approval(name) and not events.ask_approval(name, format_arguments(args), can_always_allow(name)):
                         tool_response = "The user declined to run this tool. Tell them, and don't try it again unless they ask"
                     else:
                         tool_response = tool(**args)

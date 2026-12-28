@@ -77,6 +77,15 @@ def can_always_allow(tool_name:str) -> bool:
     return entry["prompt_always_allow"]
 
 
+def format_arguments(args: dict) -> str:
+    """
+    Formats a tool call's arguments for the approval card, one "name: value" line per argument
+    :param args: The arguments Miku passed to the tool, by parameter name
+    :return: The text to show on the card
+    """
+    return "\n".join(f"{name}: {value}" for name, value in args.items())
+
+
 def get_tool_from_name(tool_name:str) -> Callable | None:
     entry = TOOLS.get(tool_name)
     if entry is None:
