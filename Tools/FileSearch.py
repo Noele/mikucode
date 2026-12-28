@@ -2,35 +2,8 @@ from GUI.Events import events
 from Tools.Registry import tool
 import os
 from pathlib import Path
+from Helpers.FileConstants import TEXT_FILE_EXTENSIONS, BLOCKED, SKIP_LIST
 
-
-text_file_extensions = [
-    ".txt", ".text", ".log", ".asc", ".nfo",
-    ".readme",
-
-    ".md", ".markdown", ".rst", ".adoc",
-    ".asciidoc", ".wiki", ".org", ".pod",
-
-    ".csv", ".tsv", ".json", ".jsonl",
-    ".xml", ".yaml", ".yml", ".toml",
-    ".ini", ".conf", ".properties",
-
-    ".py", ".js", ".ts", ".java", ".c", ".h",
-    ".cpp", ".cs", ".php", ".rb", ".go", ".rs",
-    ".swift", ".kt", ".sh", ".bash", ".bat",
-    ".ps1", ".pl", ".r", ".lua", ".sql",
-
-    ".html", ".htm", ".css", ".scss", ".sass",
-    ".less", ".svg", ".webmanifest",
-
-    ".eml", ".ics", ".vcf",
-
-    ".diff", ".patch", ".gitignore",
-    ".gitattributes", ".editorconfig",
-    ".dockerfile", ".makefile", ".gradle",
-    ".cmake"
-]
-SKIP_LIST = [".venv", ".git", "node_modules", "__pycache__"]
 home = Path.home()
 
 MAX_ENTRIES = 200
@@ -38,8 +11,6 @@ MAX_CHARS = 4000
 
 MAX_LINE_COUNT = 10000
 MAX_MATCH_COUNT = 50
-
-BLOCKED = {".ssh", ".gnupg", ".mozilla", ".librewolf", ".thunderbird", ".password-store", ".aws", ".git-credentials"}
 
 
 @tool("Lists the files on the users system from a given path", path="The path of the directory to list")
@@ -126,7 +97,7 @@ def search_in_files(path, query:str) -> str:
         for file in files:
             if match_count >= MAX_MATCH_COUNT:
                 break
-            if not any(file.lower().endswith(ext) for ext in text_file_extensions):
+            if not any(file.lower().endswith(ext) for ext in TEXT_FILE_EXTENSIONS):
                 continue
             if not os.path.isfile(os.path.join(parent, file)):
                 continue   # broken shortcut (symlink), nothing to open
