@@ -240,11 +240,11 @@ class LLM:
             print(f"Could not create a title: {e}")
             return None
 
-    def _handle_tool_call(self, response):
+    def _handle_tool_call(self, response: requests.Response) -> LLMResponse | None:
         """
         Handles an llm tool call
-        :param response:
-        :return:
+        :param response: The llm response that contains the tool calls
+        :return: The llm's reply once the tool results have been sent back to it
         """
         msg = response.json()["choices"][0]["message"]
         if msg.get("content") and msg["content"].strip():
@@ -266,6 +266,8 @@ class LLM:
                     tool = get_tool_from_name(name)
                     if tool is None:
                         tool_response = f"Error, there is no tool called {name}"
+                    elif self.stop_requested:
+                        tool_response = "skipped, the user stopped you"
                     elif needs_approval(name) and not events.ask_approval(name, json.dumps(args, indent=2, ensure_ascii=False), can_always_allow(name)):
                         tool_response = "The user declined to run this tool. Tell them, and don't try it again unless they ask"
                     else:
