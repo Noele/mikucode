@@ -21,16 +21,16 @@ def die_with_parent():
     ctypes.CDLL("libc.so.6").prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 class LLM:
+    """
+    Main LLM class, handles sending and receiving messages, tool calls
+    """
+
     COMPACT_AT = 0.7  # Summarise when 70% full
     KEEP_TURNS = 3 # How many messages to leave intact
     KEEP_TOOL_RESULTS = 3 # Same as turns, but for tools
     SUMMARY_MESSAGE_CHARS = 2000  # Longest a single message may be when it's sent to the summariser
-
     MAX_TOOL_CALLS = 30
 
-    """
-    Main LLM class, handles sending and receiving messages, tool calls
-    """
     def __init__(self):
         self.message_history = data_manager.load_data()
         self.tools = create_tool_definitions()
