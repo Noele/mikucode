@@ -50,6 +50,11 @@ class DataManager:
         self.MODEL_PATH = None
         self.DEVICE = None
         self.FLAGS = None
+
+        self.MUSIC_SYNTH_PATH = None
+        self.MUSIC_LM_MODEL = None
+        self.MUSIC_VAE_MODEL = None
+
         self.SERVER_ENV = None
         self.load_config()
 
@@ -164,7 +169,7 @@ class DataManager:
         self._save_llm_memory(self.memory)
         return forgotten_item
 
-    def load_config(self):
+    def load_config(self) -> None:
         """
         Loads config.toml, checks every required setting is present and valid, and stores them on the class.
         Exits with a message if anything is missing or wrong
@@ -232,6 +237,23 @@ class DataManager:
             print("unset in [server.env] must be a list of strings, e.g. unset = [\"VK_LOADER_DRIVERS_SELECT\"], exiting.")
             sys.exit()
 
+        # [music] is optional, make_song tells the LLM that music isn't set up when it is missing
+        music = settings.get("music")
+        if music is not None:
+            if not isinstance(music, dict):
+                print("[music] in config.toml must be a section, exiting.")
+                sys.exit()
+
+            for key in ("synth_path", "lm_model", "vae_model"):
+                if key not in music:
+                    print(f"{key} is missing from [music] in config.toml, exiting.")
+                    sys.exit()
+
+            for key in ("synth_path", "lm_model", "vae_model"):
+                if not isinstance(music[key], str) or music[key] == "":
+                    print(f"{key} in [music] in config.toml must be a path in quotes, e.g. {key} = \"./path/to/file\", exiting.")
+                    sys.exit()
+
         self.SERVER_PORT = str(server["server_port"])
         self.SERVER_URL = f"http://localhost:{self.SERVER_PORT}/v1/chat/completions"
         self.SERVER_PATH = server["path"]
@@ -239,6 +261,11 @@ class DataManager:
         self.MODEL_PATH = llm["model_path"]
         self.DEVICE = llm["device"]
         self.FLAGS = llm["flags"]
+
+        music = music or {}
+        self.MUSIC_SYNTH_PATH = music.get("synth_path")
+        self.MUSIC_LM_MODEL = music.get("lm_model")
+        self.MUSIC_VAE_MODEL = music.get("vae_model")
 
         # the environment llama-server is started with: a copy of the current one, with [server.env] unset
         # removed, then set added. Unset runs first, so a variable in both ends up set. os.environ itself is

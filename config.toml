@@ -38,3 +38,11 @@ flags = [
     "-ub", "256",     # Batch size when reading a prompt. Lower uses less memory but reads long prompts slower (default 512).
     "-ngl", "99",     # How many of the model's layers go on the GPU. 99 means all of them. Lower it if the GPU runs out of memory.
 ]
+
+[music]
+# The yue-synth program from yue2.cpp. A relative path starts from the MikuCode folder.
+synth_path = "./yue2.cpp/build/yue-synth"
+
+# The YuE2 language model and the VAE, both .gguf files. A relative path starts from the MikuCode folder.
+lm_model = "./models/YuE2-3B-Q8_0.gguf"
+vae_model = "./models/YuE2-Vae-F32.gguf"
