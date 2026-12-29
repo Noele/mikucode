@@ -82,7 +82,7 @@ def make_song(title:str, style:str, lyrics:str, duration:str) -> str:
     try:
         result = subprocess.run(
             [music_synth_path, "--model", str(music_lm_model), "--vae", str(music_vae_model),
-             "--request", "/dev/stdin", "--out", str(out_path)],
+             "--request", "/dev/stdin", "--out", str(out_path), "--device", data_manager.MUSIC_DEVICE],
             input=json.dumps(_build_request(style, lyrics, duration)), text=True, cwd=str(workdir), env=env, timeout=900
         )
     except subprocess.TimeoutExpired:

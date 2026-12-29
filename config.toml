@@ -46,3 +46,10 @@ synth_path = "./yue2.cpp/build/yue-synth"
 # The YuE2 language model and the VAE, both .gguf files. A relative path starts from the MikuCode folder.
 lm_model = "./models/YuE2-3B-Q8_0.gguf"
 vae_model = "./models/YuE2-Vae-F32.gguf"
+
+
+# Which device runs the song model, in quotes: "CUDA0", "Vulkan0", "CPU" and so on.
+# It must match how yue2.cpp was built. A CUDA build (buildcuda.sh) only has "CUDA0", "CUDA1"... and "CPU".
+# A Vulkan build (buildvulkan.sh) only has "Vulkan0", "Vulkan1"... and "CPU". A name from the other build won't work.
+# yue-synth has no command to list devices. Numbers start at 0 and follow your GPU order, so try "CUDA0" or "Vulkan0" first.
+device = "CUDA0"

@@ -54,6 +54,7 @@ class DataManager:
         self.MUSIC_SYNTH_PATH = None
         self.MUSIC_LM_MODEL = None
         self.MUSIC_VAE_MODEL = None
+        self.MUSIC_DEVICE = None
 
         self.SERVER_ENV = None
         self.load_config()
@@ -244,9 +245,9 @@ class DataManager:
                 print("[music] in config.toml must be a section, exiting.")
                 sys.exit()
 
-            for key in ("synth_path", "lm_model", "vae_model"):
+            for key in ("synth_path", "lm_model", "vae_model", "device"):
                 if key not in music:
-                    print(f"{key} is missing from [music] in config.toml, exiting.")
+                    print(f"{key} is missing from music in config.toml, exiting.")
                     sys.exit()
 
             for key in ("synth_path", "lm_model", "vae_model"):
@@ -254,6 +255,9 @@ class DataManager:
                     print(f"{key} in [music] in config.toml must be a path in quotes, e.g. {key} = \"./path/to/file\", exiting.")
                     sys.exit()
 
+            if not isinstance(music["device"], str) or music["device"] == "":
+                print("[music] device in config.toml is empty, exiting.")
+                sys.exit()
         self.SERVER_PORT = str(server["server_port"])
         self.SERVER_URL = f"http://localhost:{self.SERVER_PORT}/v1/chat/completions"
         self.SERVER_PATH = server["path"]
@@ -266,7 +270,7 @@ class DataManager:
         self.MUSIC_SYNTH_PATH = music.get("synth_path")
         self.MUSIC_LM_MODEL = music.get("lm_model")
         self.MUSIC_VAE_MODEL = music.get("vae_model")
-
+        self.MUSIC_DEVICE = music.get("device")
         # the environment llama-server is started with: a copy of the current one, with [server.env] unset
         # removed, then set added. Unset runs first, so a variable in both ends up set. os.environ itself is
         # left alone, so the rest of MikuCode isn't affected
