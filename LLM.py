@@ -47,7 +47,7 @@ class LLM:
 
         self.process = subprocess.Popen(
             command + ["--port", data_manager.SERVER_PORT, "-c", str(data_manager.CONTEXT_SIZE),
-                       "-np", "1", "--load-mode", "none"],
+                       "-np", "1"],
             stdout=None,
             stderr=None,
             preexec_fn=die_with_parent,
@@ -184,6 +184,23 @@ class LLM:
         """
         self.message_history.append(Message(role, message, tool_call_id, tool_calls, hidden))
 
+    def _check_server_health(self) -> bool:
+        """
+        Checks the servers health
+        :return: True if the model is loaded
+        """
+        try:
+            resp = requests.get(f"http://localhost:{data_manager.SERVER_PORT}/health", timeout=5)
+        except (requests.Timeout, requests.ConnectionError):
+            return False
+        try:
+            data = resp.json()
+        except requests.exceptions.JSONDecodeError:
+            return False
+        if isinstance(data, dict) and "status" in data and data["status"] == "ok":
+            return True
+        return False
+
     def send_and_receive_llm_message(self, role=None, message=None) -> LLMResponse | None:
         """
         Prompts the LLM to generate a response, also optionally appends a new message to the history
@@ -207,16 +224,16 @@ class LLM:
         if self.tool_call_count < self.MAX_TOOL_CALLS and not self.stop_requested:
             request_data["tools"] = self.tools
 
-        resp = None
         request_time = time.time()
-        while resp is None or resp.status_code == 503:
-            resp = requests.post(
-                data_manager.SERVER_URL,
-                json=request_data,
-            )
-            time.sleep(5)
+        while not self._check_server_health():
             if request_time + 60 < time.time():
                 raise Exception("The model seems to be failing to load after 60 seconds, restart MikuCode")
+            time.sleep(1)
+
+        resp = requests.post(
+            data_manager.SERVER_URL,
+            json=request_data,
+        )
 
         if resp.status_code == 200:
             events.context_used.emit(resp.json()["usage"]["total_tokens"], data_manager.CONTEXT_SIZE)
