@@ -1,20 +1,40 @@
 [server]
+# The port llama-server listens on. Must be digits inside quotes: "8080", not 8080.
 server_port = "8080"
+
+# The llama-server program to start. A relative path starts from the MikuCode folder.
+# Use the build that matches your GPU (Vulkan, CUDA, ...).
 path = "./llama-vulkan/llama-server"
 
+# Optional. Changes the environment variables llama-server is started with, nothing else.
 [server.env]
-set = {}   # e.g. { CUDA_VISIBLE_DEVICES = "0" }   # added or changed for the server
-unset = ["VK_LOADER_DRIVERS_SELECT"]   # removed for the server
+# Variables to add or change. Both the name and the value must be strings in quotes.
+# For example, to make only the first NVIDIA GPU visible: { CUDA_VISIBLE_DEVICES = "0" }
+set = {}
+
+# Variables to remove, as a list of names. This runs before "set", so a name in both ends up set.
+# VK_LOADER_DRIVERS_SELECT is removed so Vulkan can see every installed driver.
+unset = ["VK_LOADER_DRIVERS_SELECT"]
 
 [llm]
+# How many tokens of chat the model can hold at once (llama-server's -c).
+# Bigger fits longer chats but uses more GPU memory. Old messages are summarised once 70% is used.
 context_size = 16384
-model_path = "./models/qwen3.5-4b.gguf"
-device = "Vulkan1" # Vulkan# or CUDA# (Run "llama-server --list-devices" to see these)
-flags = [
-    "-fa", "on",
-    "-ctk", "q8_0",
-    "-ctv", "q8_0",
-    "-ub", "256",
-    "-ngl", "99",
-]
 
+# The model to load, a .gguf file. A relative path starts from the MikuCode folder.
+model_path = "./models/qwen3.5-4b.gguf"
+
+# Which GPU runs the model, written as Vulkan0, Vulkan1, CUDA0 and so on.
+# To see the names on your machine, run: ./llama-vulkan/llama-server --list-devices
+device = "Vulkan1"
+
+# Extra llama-server options, as a list of strings. Put each flag and its value in its own quotes,
+# for example "-ngl", "99" and not "-ngl 99". See llama-server --help for every option.
+# Don't add -m, --device, --port, -c, -np or --load-mode here, MikuCode already sets those.
+flags = [
+    "-fa", "on",      # Flash attention. Faster and uses less memory, and needed for the quantized cache below.
+    "-ctk", "q8_0",   # Stores the attention cache's keys in 8-bit, which roughly halves the memory it uses.
+    "-ctv", "q8_0",   # The same for the cache's values. Needs -fa on.
+    "-ub", "256",     # Batch size when reading a prompt. Lower uses less memory but reads long prompts slower (default 512).
+    "-ngl", "99",     # How many of the model's layers go on the GPU. 99 means all of them. Lower it if the GPU runs out of memory.
+]
