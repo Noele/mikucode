@@ -7,9 +7,10 @@ from textwrap import dedent
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_all_lexers, get_lexer_by_name
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
-    QColor, QDesktopServices, QFont, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QTextDocument
+    QColor, QDesktopServices, QFont, QGuiApplication, QLinearGradient, QPaintEvent, QPainter, QPainterPath, QPalette, QPen,
+    QPixmap, QTextDocument
 )
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from GUI.Theme import PINK, TEAL
@@ -327,3 +328,90 @@ class Equalizer(QWidget):
             height = self.height() * level
             painter.setBrush(QColor(PINK if i % 3 == 2 else TEAL))
             painter.drawRoundedRect(QRectF(i * 8, self.height() - height, 5, height), 2, 2)
+
+
+class ContextMeter(QWidget):
+    """
+    Shows how full the context is, as a line of text with a thin bar under it
+    """
+    BAR_HEIGHT = 5
+    GAP = 6
+    MARGIN_LEFT = 28
+    MARGIN_RIGHT = 48
+
+    def __init__(self, limit: int) -> None:
+        """
+        Starts empty
+        :param limit: The context size from config.toml
+        :return: None
+        """
+        super().__init__()
+        self.set_usage(0, limit)
+
+    @staticmethod
+    def short(tokens: int) -> str:
+        """
+        Shortens a context size for the label
+        :param tokens: The context size
+        :return: The size as text, 16384 becomes "16k"
+        """
+        if tokens % 1024 == 0:
+            return f"{tokens // 1024}k"
+        return f"{tokens / 1000:.1f}".removesuffix(".0") + "k"
+
+    def set_usage(self, used: int, limit: int) -> None:
+        """
+        Updates the bar and the tooltip
+        :param used: The tokens the server counted for the chat
+        :param limit: The context size from config.toml
+        :return: None
+        """
+        self.used = used
+        self.limit = limit
+        self.setToolTip(f"{used:,} of {limit:,} tokens used")
+        self.update()
+
+    def clear(self) -> None:
+        """
+        Empties the bar, for a chat with no count yet
+        :return: None
+        """
+        self.set_usage(0, self.limit)
+
+    def sizeHint(self) -> QSize:
+        """
+        :return: Room for the label and the bar under it
+        """
+        return QSize(220, self.fontMetrics().height() + self.GAP + self.BAR_HEIGHT)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """
+        Draws the label, the track and the fill
+        :param event: The paint event from Qt
+        :return: None
+        """
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # the active colour, so the meter doesn't grey out when the sidebar is disabled while Miku works
+        ink = self.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText)
+        fraction = min(1.0, self.used / self.limit)
+        text_height = self.fontMetrics().height()
+
+        painter.setPen(ink)
+        painter.drawText(QRectF(self.MARGIN_LEFT, 0, self.width() - self.MARGIN_LEFT, text_height),
+                         Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                         f"Memory {fraction:.0%} of {self.short(self.limit)}")
+
+        track = QColor(ink)
+        track.setAlpha(40)
+        top = text_height + self.GAP
+        bar_width = self.width() - self.MARGIN_LEFT - self.MARGIN_RIGHT
+        radius = self.BAR_HEIGHT / 2
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(track)
+        painter.drawRoundedRect(QRectF(self.MARGIN_LEFT, top, bar_width, self.BAR_HEIGHT), radius, radius)
+
+        if fraction > 0:
+            painter.setBrush(QColor(PINK if fraction >= 0.8 else TEAL))
+            width = max(self.BAR_HEIGHT, bar_width * fraction)
+            painter.drawRoundedRect(QRectF(self.MARGIN_LEFT, top, width, self.BAR_HEIGHT), radius, radius)

@@ -33,6 +33,7 @@ STYLE = """
     #You { background: #d9e8ea; border-bottom-right-radius: 4px; }
     #Miku { padding: 2px 0; }
     #Tool { color: #5a6971; font-size: 14px; }
+    #context_meter { color: #5a6971; font-size: 13px; }
     #Error { background: #fbdfe8; color: #8c1440; }
     #welcome { font-size: 32px; font-weight: 700; padding: 0 0 18px 20px; }
 
@@ -84,7 +85,7 @@ NIGHT = """
 
     #window_button { color: #a3b0b8; }
     #You { background: #2b4349; }
-    #Tool, QStatusBar { color: #a3b0b8; }
+    #Tool, #context_meter, QStatusBar { color: #a3b0b8; }
     #Error { background: #4a1f31; color: #ffc2d6; }
     #code { background: #101316; }
     #code_top { background: #2a3239; }

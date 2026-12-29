@@ -11,6 +11,7 @@ class Events(QObject):
     message = Signal(str, str)  # name, text
     tool = Signal(str, str)  # name, text
     approval = Signal(str, str, bool)  # tool name, arguments, whether "Always allow" is offered
+    context_used = Signal(int, int)  # tokens used, context size
 
     def __init__(self):
         """

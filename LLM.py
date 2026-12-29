@@ -211,6 +211,7 @@ class LLM:
             json=request_data,
         )
         if resp.status_code == 200:
+            events.context_used.emit(resp.json()["usage"]["total_tokens"], data_manager.CONTEXT_SIZE)
             if resp.json()["choices"][0]["message"].get("tool_calls"):
                 return self._handle_tool_call(resp)
 

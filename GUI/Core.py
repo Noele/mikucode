@@ -11,7 +11,7 @@ from LLM import llm
 
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
-from GUI.Widgets import CODE, ApprovalCard, Bubble, CodeBlock, Equalizer, Screensaver, TitleBar
+from GUI.Widgets import CODE, ApprovalCard, Bubble, CodeBlock, ContextMeter, Equalizer, Screensaver, TitleBar
 
 
 class LLMWorker(QThread):
@@ -37,7 +37,7 @@ class LLMWorker(QThread):
 
 
 class GUI(QMainWindow):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("MikuCode")
         self.resize(1280, 800)
@@ -116,6 +116,9 @@ class GUI(QMainWindow):
         sidebar_column.setSpacing(12)
         sidebar_column.addWidget(self.new_chat_button)
         sidebar_column.addWidget(self.chat_list)
+        self.context_meter = ContextMeter(data_manager.CONTEXT_SIZE)
+        self.context_meter.setObjectName("context_meter")
+        sidebar_column.addWidget(self.context_meter)
 
         # shown when a chat is empty
         self.welcome = QLabel("What are we working on?")
@@ -149,6 +152,7 @@ class GUI(QMainWindow):
         events.message.connect(self.add_message)
         events.tool.connect(self.on_tool)
         events.approval.connect(self.on_approval)
+        events.context_used.connect(self.on_context_used)
 
         # what happens when you click or press enter
         self.send_button.clicked.connect(self.on_send_button)
@@ -187,10 +191,11 @@ class GUI(QMainWindow):
             if chat_id == data_manager.current:
                 self.chat_list.setCurrentItem(item)
 
-    def show_history(self):
+    def show_history(self) -> None:
         # remove the old bubbles, item 0 is the stretch that pushes them to the bottom
         while self.messages.count() > 1:
             self.messages.takeAt(1).widget().deleteLater()
+        self.context_meter.clear()
         self.welcome.show()
         self.chat.hide()
 
@@ -278,6 +283,15 @@ class GUI(QMainWindow):
     def on_status(self, text):
         self.statusBar().showMessage(text)
         self.screensaver.status = text
+
+    def on_context_used(self, used: int, size: int) -> None:
+        """
+        Shows how much of the context the chat is using
+        :param used: The tokens the server counted for the chat
+        :param size: The context size from config.toml
+        :return: None
+        """
+        self.context_meter.set_usage(used, size)
 
     def on_reply(self, text):
         self.add_message("Miku", text)
