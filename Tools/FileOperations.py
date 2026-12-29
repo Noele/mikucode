@@ -22,6 +22,7 @@ def delete_file(path: str) -> str:
         return "Path cannot be empty"
 
     file = Path(path).expanduser().resolve()
+
     if not file.exists():
         return "The provided file or directory does not exist"
 
@@ -41,15 +42,15 @@ def delete_file(path: str) -> str:
 
         in_home = home in file.parents
         on_other_drive = str(file).startswith(("/mnt/", "/run/media/"))
-        if not (in_home or on_other_drive):
-            return "Only files inside the home folder or other drives can be deleted, and not the home folder itself"
+        if not (in_home or on_other_drive) or file.is_mount():
+            return "Only files inside the home folder or inside other drives can be deleted, and not the home folder itself, nor the drives themselves"
 
     if Path(path).expanduser().absolute() != file:
         return "Symlinked files are not supported for deletion, use absolute paths"
 
     try:
         send2trash.send2trash(str(file))
-    except send2trash.exceptions.TrashPermissionError:
+    except (send2trash.exceptions.TrashPermissionError, PermissionError):
         return "You do not have permission to delete this file or folder"
 
     return "The file has been sent to the users trash bin, the file can be recovered by the user"
