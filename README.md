@@ -1,6 +1,6 @@
 # MikuCode
 
-A Claude Code-style assistant that runs on a local model, with a Hatsune Miku theme.
+A Claude Code-style assistant that runs on a local model, with a stylish theme.
 It's a PySide6 chat window around a [llama.cpp](https://github.com/ggml-org/llama.cpp) server, with tool calling.
 
 ![MikuCode](example_images/Screenshot_20261226_163016.png)
