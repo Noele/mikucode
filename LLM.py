@@ -1,3 +1,4 @@
+import time
 from os import kill
 
 from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow, format_arguments
@@ -206,10 +207,17 @@ class LLM:
         if self.tool_call_count < self.MAX_TOOL_CALLS and not self.stop_requested:
             request_data["tools"] = self.tools
 
-        resp = requests.post(
-            data_manager.SERVER_URL,
-            json=request_data,
-        )
+        resp = None
+        request_time = time.time()
+        while resp is None or resp.status_code == 503:
+            resp = requests.post(
+                data_manager.SERVER_URL,
+                json=request_data,
+            )
+            time.sleep(5)
+            if request_time + 60 < time.time():
+                raise Exception("The model seems to be failing to load after 60 seconds, restart MikuCode")
+
         if resp.status_code == 200:
             events.context_used.emit(resp.json()["usage"]["total_tokens"], data_manager.CONTEXT_SIZE)
             if resp.json()["choices"][0]["message"].get("tool_calls"):
