@@ -218,13 +218,14 @@ class LLM:
         if role == "user":
             self.tool_call_count = 0
             self.stop_requested = False
-
-        if self.stop_requested:
-            self.append_message_to_history("user", "The user pressed stop while you were working. Don't call any more tools. Tell them you were stopped early, and summarise what you've found so far.", hidden=True)
+        else:
+            if self.stop_requested:
+                self.append_message_to_history("assistant", "The user stopped me.")
+                return LLMResponse("Stopped.", 200)
 
         request_data = {"messages": self._build_message_history(), "temperature": 0.7,}
 
-        if self.tool_call_count < self.MAX_TOOL_CALLS and not self.stop_requested:
+        if self.tool_call_count < self.MAX_TOOL_CALLS:
             request_data["tools"] = self.tools
 
         request_time = time.time()
@@ -341,6 +342,7 @@ class LLM:
 
         for file in files:
             self.append_message_to_history(role="file", message=file, hidden=False)
+            events.file.emit(file)
 
         return self.send_and_receive_llm_message()
 
