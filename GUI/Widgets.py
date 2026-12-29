@@ -231,6 +231,7 @@ class AudioPlayer(QFrame):
 
         self.play_button = QPushButton("▶")
         self.play_button.setObjectName("play")
+        self.play_button.setFixedSize(40, 40)
         self.play_button.clicked.connect(self.toggle)
 
         title = QLabel(Path(path).stem)
@@ -285,7 +286,7 @@ class AudioPlayer(QFrame):
         """
         playing = state == QMediaPlayer.PlaybackState.PlayingState
         self.play_button.setText("⏸" if playing else "▶")
-        self.play_button.setStyleSheet("" if playing else "padding-left: 3px;")
+        self.play_button.setStyleSheet("font-size: 20px; padding-bottom: 3px;" if playing else "padding-left: 3px; padding-bottom: 3px;")
 
     def on_error(self, error: QMediaPlayer.Error, message: str) -> None:
         """

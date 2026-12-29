@@ -56,7 +56,7 @@ STYLE = """
 
     /* audio player */
     #player { background: #ffffff; border: 1px solid #c4ced4; border-left: 4px solid #16a5a5; border-radius: 12px; }
-    #play { padding: 0; min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; border-radius: 20px; background: #16a5a5; }
+    #play { padding: 0; border-radius: 20px; background: #16a5a5; }
     #play:hover { background: #e0356b; }
     #play:disabled { background: #b4bfc5; }
     QSlider::groove:horizontal { height: 4px; background: #c4ced4; border-radius: 2px; }
