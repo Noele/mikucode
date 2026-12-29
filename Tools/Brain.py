@@ -1,4 +1,5 @@
 from DataManager import data_manager
+from DataTypes.ToolResponse import ToolResponse
 from GUI.Events import events
 from Tools.Registry import tool
 
@@ -10,21 +11,21 @@ from Tools.Registry import tool
     "Do not save passing moods, one-off tasks, or things you already remember.",
     item="One short fact in third person, e.g. 'Plays WoW as a shaman' or 'Prefers short answers'"
 )
-def remember(item:str) -> str:
+def remember(item:str) -> ToolResponse:
     """
     Allows the LLM to remember things
     :param item: The item to remember
     :return:
     """
     if not isinstance(item, str) or not item.strip():
-        return "Cannot remember a blank item"
+        return ToolResponse(message="Cannot remember a blank item")
 
     events.tool.emit("Remember", f"Remembering: {item}")
     data_manager.add_item_to_llm_memory(item)
-    return f"\"{item}\" has been added to memory"
+    return ToolResponse(message=f"\"{item}\" has been added to memory")
 
 @tool("Forget an item from memory using its index", index="The index of the item to forget")
-def forget(index:str):
+def forget(index:str) -> ToolResponse:
     """
     Forget an item from memory using its index
     :param index: Index of the memory to forget
@@ -33,17 +34,17 @@ def forget(index:str):
     index = index.strip()
 
     if not index.isnumeric() or not isinstance(index, str):
-        return f"{index} is not a whole number"
+        return ToolResponse(message=f"{index} is not a whole number")
 
     index = int(index)
     if index < 1:
-        return "Index cannot be below 1, Memories start at 1"
+        return ToolResponse(message="Index cannot be below 1, Memories start at 1")
 
     if index > len(data_manager.memory):
-        return "Index is out of bounds"
+        return ToolResponse(message="Index is out of bounds")
 
     removed_item = data_manager.remove_item_from_llm_memory(index)
 
     events.tool.emit("Forget", f"Forgetting: {removed_item}")
 
-    return f"{removed_item} was removed from memory, if this was a mistake, call remember on it to undo"
+    return ToolResponse(message=f"{removed_item} was removed from memory, if this was a mistake, call remember on it to undo")

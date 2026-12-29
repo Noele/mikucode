@@ -4,6 +4,7 @@ import ast
 import math
 import operator
 import statistics
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 
 OPERATORS = {
@@ -81,7 +82,7 @@ def _solve(node):
 
 
 @tool("Works out a maths expression. Always use this instead of doing maths yourself, and pass the whole expression in one go. Supports + - * / // % ** and every function in Python's math module, plus abs, round, min, max, sum, mean, median and stdev, e.g. mean([1, 2, 3]). Angles are in radians, so use sin(radians(30)) for degrees", expression="The full expression, e.g. (12.5 * 3) + sqrt(2)")
-def calculate(expression: str) -> str:
+def calculate(expression: str) -> ToolResponse:
     """
     LLM TOOL: Works out a maths expression
     :param expression: The sum, e.g. "(12.5 * 3) + sqrt(2)"
@@ -89,6 +90,6 @@ def calculate(expression: str) -> str:
     """
     try:
         answer = _solve(ast.parse(expression.strip().replace("^", "**"), mode="eval").body)
-        return f"{expression} = {answer}"
+        return ToolResponse(message=f"{expression} = {answer}")
     except Exception as e:
-        return f"Error, could not work out {expression}: {e}"
+        return ToolResponse(message=f"Error, could not work out {expression}: {e}")

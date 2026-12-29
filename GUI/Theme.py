@@ -54,6 +54,15 @@ STYLE = """
     #approve_deny { background: #ffffff; color: #55626b; border: 1px solid #b9c5cb; }
     #approve_deny:hover { background: #fbdfe8; color: #8c1440; border-color: #e0356b; }
 
+    /* audio player */
+    #player { background: #ffffff; border: 1px solid #c4ced4; border-left: 4px solid #16a5a5; border-radius: 12px; }
+    #play { padding: 0; min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; border-radius: 20px; background: #16a5a5; }
+    #play:hover { background: #e0356b; }
+    #play:disabled { background: #b4bfc5; }
+    QSlider::groove:horizontal { height: 4px; background: #c4ced4; border-radius: 2px; }
+    QSlider::sub-page:horizontal { background: #16a5a5; border-radius: 2px; }
+    QSlider::handle:horizontal { background: #e0356b; width: 12px; margin: -5px 0; border-radius: 6px; }
+
     /* message box and send button */
     QLineEdit { background: #ffffff; border: 1px solid #c4ced4; border-radius: 14px; padding: 13px 16px; selection-background-color: #16a5a5; }
     QLineEdit:focus { border-color: #12939a; }
@@ -96,6 +105,9 @@ NIGHT = """
     #approve_always:hover { background: #2b4349; }
     #approve_deny { color: #a3b0b8; border-color: #46525b; }
     #approve_deny:hover { background: #4a1f31; color: #ffc2d6; border-color: #e0356b; }
+
+    #player { background: #1f252a; border-color: #46525b; border-left-color: #16a5a5; }
+    QSlider::groove:horizontal { background: #46525b; }
 
     QLineEdit { background: #252c32; border-color: #46525b; }
     QLineEdit:focus { border-color: #4fd0cf; }

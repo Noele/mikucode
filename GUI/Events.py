@@ -12,6 +12,7 @@ class Events(QObject):
     tool = Signal(str, str)  # name, text
     approval = Signal(str, str, bool)  # tool name, arguments, whether "Always allow" is offered
     context_used = Signal(int, int)  # tokens used, context size
+    file = Signal(str)  # path of a file Miku made, shown in the chat as a player or a plain line
 
     def __init__(self):
         """

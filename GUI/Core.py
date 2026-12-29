@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QThread, Signal
 from PySide6.QtWidgets import (
@@ -11,7 +12,9 @@ from LLM import llm
 
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
-from GUI.Widgets import CODE, ApprovalCard, Bubble, CodeBlock, ContextMeter, Equalizer, Screensaver, TitleBar
+from GUI.Widgets import (
+    CODE, ApprovalCard, AudioPlayer, Bubble, CodeBlock, ContextMeter, Equalizer, Screensaver, TitleBar
+)
 
 
 class LLMWorker(QThread):
@@ -153,6 +156,7 @@ class GUI(QMainWindow):
         events.tool.connect(self.on_tool)
         events.approval.connect(self.on_approval)
         events.context_used.connect(self.on_context_used)
+        events.file.connect(self.add_file)
 
         # what happens when you click or press enter
         self.send_button.clicked.connect(self.on_send_button)
@@ -217,6 +221,24 @@ class GUI(QMainWindow):
                     if len(details) > 60:
                         details = details[:60].rstrip() + "…"
                     self.add_message("Tool", f"✓  {call['function']['name']} {details}")
+            elif message.role == "file":
+                self.add_file(message.content)
+
+    def add_file(self, path: str) -> None:
+        """
+        Shows a file Miku made: a player for audio, a plain line for anything else
+        :param path: Absolute path of the file
+        :return: None
+        """
+        self.welcome.hide()
+        self.chat.show()
+        file = Path(path)
+        if not file.is_file():
+            self.add_message("Tool", f"✗  {file.name} has been moved or deleted")
+        elif file.suffix.lower() in (".wav", ".mp3", ".flac", ".ogg"):
+            self.messages.addWidget(AudioPlayer(path))
+        else:
+            self.add_message("Tool", f"📎  {path}")
 
     def add_message(self, name, text):
         self.welcome.hide()

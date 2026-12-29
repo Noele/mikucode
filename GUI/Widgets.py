@@ -2,6 +2,7 @@ import math
 import random
 import re
 from datetime import datetime
+from pathlib import Path
 from textwrap import dedent
 
 from pygments import highlight
@@ -10,9 +11,12 @@ from pygments.lexers import get_all_lexers, get_lexer_by_name
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QColor, QDesktopServices, QFont, QGuiApplication, QLinearGradient, QPaintEvent, QPainter, QPainterPath, QPalette, QPen,
-    QPixmap, QTextDocument
+    QMouseEvent, QPixmap, QTextDocument
 )
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtWidgets import (
+    QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QSlider, QStyle, QVBoxLayout, QWidget
+)
 from GUI.Theme import PINK, TEAL
 
 # finds ```python ... ``` in her replies
@@ -182,6 +186,125 @@ class ApprovalCard(QFrame):
         self.result.setText({"allow": "✓  Allowed", "always": "✓  Always allowed", "deny": "✗  Denied"}[choice])
         self.result.show()
         self.on_answer(choice)
+
+
+class SeekBar(QSlider):
+    """
+    A slider that jumps to wherever you click on it, and can still be dragged from there
+    """
+    def __init__(self) -> None:
+        """
+        Builds a horizontal seek bar
+        """
+        super().__init__(Qt.Orientation.Horizontal)
+        self.setPageStep(0)  # stops Qt's own click-to-nudge from fighting the jump
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        """
+        Jumps to the clicked spot, then lets Qt carry on so the handle can be dragged
+        :param event: The mouse press
+        :return: None
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            value = QStyle.sliderValueFromPosition(self.minimum(), self.maximum(), int(event.position().x()), self.width())
+            self.setValue(value)
+            self.sliderMoved.emit(value)  # setValue alone doesn't tell the player to seek
+        super().mousePressEvent(event)
+
+
+class AudioPlayer(QFrame):
+    """
+    A card in the chat that plays an audio file: play/pause, a seek bar and the time
+    """
+    def __init__(self, path: str) -> None:
+        """
+        Builds the player
+        :param path: Absolute path of the audio file to play
+        """
+        super().__init__()
+        self.setObjectName("player")
+
+        self.player = QMediaPlayer(self)
+        self.output = QAudioOutput(self)
+        self.player.setAudioOutput(self.output)
+        self.player.setSource(QUrl.fromLocalFile(path))
+
+        self.play_button = QPushButton("▶")
+        self.play_button.setObjectName("play")
+        self.play_button.clicked.connect(self.toggle)
+
+        title = QLabel(Path(path).stem)
+        self.seek = SeekBar()
+        self.time = QLabel("0:00 / 0:00")
+        self.time.setObjectName("Tool")
+
+        self.seek.sliderMoved.connect(self.player.setPosition)
+        self.player.positionChanged.connect(self.on_position)
+        self.player.durationChanged.connect(self.seek.setMaximum)
+        self.player.playbackStateChanged.connect(self.on_state)
+        self.player.errorOccurred.connect(self.on_error)
+
+        column = QVBoxLayout()
+        column.setSpacing(4)
+        column.addWidget(title)
+        column.addWidget(self.seek)
+        column.addWidget(self.time)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(16, 12, 16, 12)
+        row.setSpacing(14)
+        row.addWidget(self.play_button)
+        row.addLayout(column, 1)
+        self.on_state(QMediaPlayer.PlaybackState.StoppedState)  # gives ▶ its nudge from the start
+
+    def toggle(self) -> None:
+        """
+        Plays the song, or pauses it if it's already playing
+        :return: None
+        """
+        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.player.pause()
+        else:
+            self.player.play()
+
+    def on_position(self, position: int) -> None:
+        """
+        Moves the seek bar along and updates the time
+        :param position: How far into the song it is, in milliseconds
+        :return: None
+        """
+        if not self.seek.isSliderDown():
+            self.seek.setValue(position)
+        self.time.setText(f"{self.format_time(position)} / {self.format_time(self.player.duration())}")
+
+    def on_state(self, state: QMediaPlayer.PlaybackState) -> None:
+        """
+        Shows ⏸ while playing and ▶ otherwise, nudging ▶ right so it looks centred in the circle
+        :param state: The player's new state
+        :return: None
+        """
+        playing = state == QMediaPlayer.PlaybackState.PlayingState
+        self.play_button.setText("⏸" if playing else "▶")
+        self.play_button.setStyleSheet("" if playing else "padding-left: 3px;")
+
+    def on_error(self, error: QMediaPlayer.Error, message: str) -> None:
+        """
+        Shows why the file can't be played, in place of the time
+        :param error: The error code
+        :param message: The error text from Qt
+        :return: None
+        """
+        self.play_button.setEnabled(False)
+        self.time.setText(f"✗  Can't play this: {message}")
+
+    @staticmethod
+    def format_time(milliseconds: int) -> str:
+        """
+        :param milliseconds: A time in milliseconds
+        :return: The time as m:ss
+        """
+        seconds = milliseconds // 1000
+        return f"{seconds // 60}:{seconds % 60:02d}"
 
 
 class TitleBar(QWidget):

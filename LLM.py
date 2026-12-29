@@ -1,6 +1,7 @@
 import time
 from os import kill
 
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow, format_arguments
 from DataTypes.LLMResponse import LLMResponse
 from DataTypes.Message import Message, ToolCall, Function
@@ -155,6 +156,8 @@ class LLM:
 
         internal_message_history = []
         for message in [system] + self.message_history[last_summary + 1:]:
+            if message.role not in ["user", "assistant", "system", "tool"]:
+                continue
             fields = asdict(message)
             fields.pop("hidden")  # only for the GUI, the server doesn't need it
             internal_message_history.append({k: v for k, v in fields.items() if v is not None})
@@ -286,7 +289,7 @@ class LLM:
             events.message.emit("Miku", msg["content"])
         calls = []
         responses = []
-
+        files = []
         if msg.get("tool_calls"):
             for call in msg["tool_calls"]:
                 self.tool_call_count += 1
@@ -306,7 +309,9 @@ class LLM:
                     elif needs_approval(name) and not events.ask_approval(name, format_arguments(args), can_always_allow(name)):
                         tool_response = "The user declined to run this tool. Tell them, and don't try it again unless they ask"
                     else:
-                        tool_response = tool(**args)
+                        tr:ToolResponse = tool(**args)
+                        tool_response = tr.message
+                        files += tr.files
                 except json.JSONDecodeError as e:
                     print(f"Bad arguments for {name}: {raw_args!r}")
                     raw_args = "{}"
@@ -333,6 +338,9 @@ class LLM:
         tokens = response.json()["usage"]["total_tokens"] + sum(len(res[1]) for res in responses) // 3
         if tokens > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
             self._summarise_tool_results(max(self.KEEP_TOOL_RESULTS, len(responses)))
+
+        for file in files:
+            self.append_message_to_history(role="file", message=file, hidden=False)
 
         return self.send_and_receive_llm_message()
 

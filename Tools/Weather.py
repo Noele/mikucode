@@ -1,4 +1,5 @@
 from GUI.Events import events
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 from Helpers.Web import make_web_request
 
@@ -16,7 +17,7 @@ WEATHER_CODES = {
 }
 
 @tool("Gets the Longitude and Latitude of places that match the search query, used mainly for the get_weather tool", place_name="The town or village on its own, without the county or country, e.g. St Andrews")
-def get_long_lat(place_name:str) -> str:
+def get_long_lat(place_name:str) -> ToolResponse:
     """
     Gets a list of Longitude and Latitudes with the place they're from, from a given query
     :param place_name: The place to search
@@ -26,15 +27,15 @@ def get_long_lat(place_name:str) -> str:
 
     http_request_response = make_web_request("https://geocoding-api.open-meteo.com/v1/search", params={"name": place_name, "count": 10}, timeout=15, api_name="Weather website")
     if not http_request_response.OK:
-        return http_request_response.content
+        return ToolResponse(message=http_request_response.content)
 
     data = http_request_response.data
 
     if not isinstance(data, dict):
-        return "The weather website returned malformed JSON data."
+        return ToolResponse(message="The weather website returned malformed JSON data.")
 
     if not isinstance(data.get("results"), list) or len(data["results"]) == 0:
-        return f"The weather website returned no results for {place_name}"
+        return ToolResponse(message=f"The weather website returned no results for {place_name}")
 
     output = ""
     for result in data["results"]:
@@ -49,12 +50,12 @@ def get_long_lat(place_name:str) -> str:
         output += f" {result["country"]} - Latitude: {result["latitude"]} - Longitude: {result["longitude"]}"
 
     if output == "":
-        return f"The weather website returned no results for {place_name}"
-    return output
+        return ToolResponse(message=f"The weather website returned no results for {place_name}")
+    return ToolResponse(message=output)
 
 
 @tool("Gets the weather from a particular Longitude and Latitude, use the get_long_lat tool for this", long="The Longitude of the place to get the weather of, example \"115.8614\"", lat="The Latitude of the place to get the weather of, example \"-31.95224\"")
-def get_weather(long:str, lat:str) -> str:
+def get_weather(long:str, lat:str) -> ToolResponse:
     """
     Gets the Temperature, humidity and wind speed of a given Longitude and Latitude
     :param long: The Longitude to search
@@ -66,32 +67,32 @@ def get_weather(long:str, lat:str) -> str:
     http_request_response = make_web_request(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={long}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=mph&timezone=Europe/London",
                                              timeout=15, api_name="Weather website")
     if not http_request_response.OK:
-        return http_request_response.content
+        return ToolResponse(message=http_request_response.content)
 
     data = http_request_response.data
 
     if not isinstance(data, dict):
-            return "The weather website returned malformed JSON data."
+            return ToolResponse(message="The weather website returned malformed JSON data.")
 
     if not isinstance(data.get("current_units"), dict):
-        return "The weather website returned malformed search results."
+        return ToolResponse(message="The weather website returned malformed search results.")
 
     current_units = data["current_units"]
 
     if not "temperature_2m" in current_units or not "relative_humidity_2m" in current_units or not "wind_speed_10m" in current_units:
-        return "The weather website returned malformed search results."
+        return ToolResponse(message="The weather website returned malformed search results.")
 
     if not isinstance(data.get("current"), dict):
-        return "The weather website returned malformed search results."
+        return ToolResponse(message="The weather website returned malformed search results.")
 
     current = data["current"]
 
     if not "temperature_2m" in current or not "relative_humidity_2m" in current or not "wind_speed_10m" in current or not "weather_code" in current:
-        return "The weather website returned malformed search results."
+        return ToolResponse(message="The weather website returned malformed search results.")
 
     output = f"The temperature is {current['temperature_2m']}{current_units['temperature_2m']} with a humidity of {current['relative_humidity_2m']}{current_units['relative_humidity_2m']} and a wind speed of {current['wind_speed_10m']}{current_units['wind_speed_10m']}"
     if current["weather_code"] in WEATHER_CODES:
         output += f", the weather condition is currently: {WEATHER_CODES[current["weather_code"]]}"
 
-    return output
+    return ToolResponse(message=output)
 

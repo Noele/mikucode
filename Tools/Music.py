@@ -6,6 +6,7 @@ from pathlib import Path
 
 from DataManager import data_manager
 from GUI.Events import events
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 
 OUT_DIR = Path.home() / "Music" / "MikuCode"
@@ -29,7 +30,7 @@ def _build_request(style:str, lyrics:str, duration:int) -> dict:
         style="The style of the song, what it sounds like, the bpm, the instruments used, the whole vibe of the song",
         lyrics="The lyrics of the song with tags such as [verse], [chorus], [bridge], [outro], each line should have a linebreak, example (\"You ought to see deacon Jones\nWhen he rattles the bones\")",
         duration="The length of the song, if the user does not ask for a specific duration, set this to 360")
-def make_song(title:str, style:str, lyrics:str, duration:str) -> str:
+def make_song(title:str, style:str, lyrics:str, duration:str) -> ToolResponse:
     """
     Uses YUE to create a song from a style and lyrics
     :param title: The title of the song, short with no punctuation, example: ALABAMA JUBILEE
@@ -42,7 +43,7 @@ def make_song(title:str, style:str, lyrics:str, duration:str) -> str:
 
     for path in (Path(data_manager.MUSIC_SYNTH_PATH), Path(data_manager.MUSIC_LM_MODEL), Path(data_manager.MUSIC_VAE_MODEL)):
         if not path.is_file():
-            return "YUE is not set up in the users config file, tell them that they need to add YUE synth, model, and vae model into their config and models folder"
+            return ToolResponse(message="YUE is not set up in the users config file, tell them that they need to add YUE synth, model, and vae model into their config and models folder")
 
     music_synth_path = Path(data_manager.MUSIC_SYNTH_PATH).resolve()
     music_lm_model = Path(data_manager.MUSIC_LM_MODEL).resolve()
@@ -52,26 +53,26 @@ def make_song(title:str, style:str, lyrics:str, duration:str) -> str:
     workdir = Path(tempfile.mkdtemp(prefix="yue-song-"))
 
     if not isinstance(style, str) or not style.strip():
-        return "Style must be a non-empty string"
+        return ToolResponse(message="Style must be a non-empty string")
 
     if not isinstance(lyrics, str):
-        return "Lyrics must be a string"
+        return ToolResponse(message="Lyrics must be a string")
 
     if not isinstance(title, str) or not title.strip():
-        return "Title must be a string and not empty"
+        return ToolResponse(message="Title must be a string and not empty")
 
     if not all(part.isalpha() for part in title.split()):
-        return "Title must only contain letters with no symbols"
+        return ToolResponse(message="Title must only contain letters with no symbols")
 
     out_path = OUT_DIR / f"{title}.wav"
 
     if not isinstance(duration, str) or duration == "" or not duration.isdigit():
-        return "Duration must be a string of a whole number such as \"360\""
+        return ToolResponse(message="Duration must be a string of a whole number such as \"360\"")
 
     duration = int(duration)
 
     if os.path.exists(out_path):
-        return "A song with that name already exists in the users music folder"
+        return ToolResponse(message="A song with that name already exists in the users music folder")
 
     env = dict(os.environ)
     lib_dir = str(music_synth_path.parent)
@@ -86,14 +87,14 @@ def make_song(title:str, style:str, lyrics:str, duration:str) -> str:
             input=json.dumps(_build_request(style, lyrics, duration)), text=True, cwd=str(workdir), env=env, timeout=900
         )
     except subprocess.TimeoutExpired:
-        return "Song generation timed out"
+        return ToolResponse(message="Song generation timed out")
     except OSError as e:
-        return f"Could not generate the song: {e}"
+        return ToolResponse(message=f"Could not generate the song: {e}")
 
     if result.returncode != 0:
-        return f"make_song failed (exit {result.returncode}) tell the user that the music tool may be unavailable and to try again later"
+        return ToolResponse(message=f"make_song failed (exit {result.returncode}) tell the user that the music tool may be unavailable and to try again later")
 
     if not out_path.is_file() or out_path.stat().st_size == 0:
-        return "make song failed to produce a valid WAV file, there may be an issue with writing to that file"
+        return ToolResponse(message="make song failed to produce a valid WAV file, there may be an issue with writing to that file")
 
-    return f"Successfully wrote song and saved it to {out_path}, tell the user what you made, the lyrics and description"
+    return ToolResponse(message=f"Successfully wrote song and saved it to {out_path}, tell the user what you made, the lyrics and description", files=[str(out_path)])

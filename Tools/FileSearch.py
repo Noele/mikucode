@@ -1,4 +1,5 @@
 from GUI.Events import events
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ MAX_MATCH_COUNT = 50
 
 
 @tool("Lists the files on the users system from a given path", path="The path of the directory to list")
-def list_directory(path:str) -> str:
+def list_directory(path:str) -> ToolResponse:
     """
     LLM TOOL: Lists the files and folders in a directory
     :param path: The directory to list
@@ -26,26 +27,26 @@ def list_directory(path:str) -> str:
     try:
         names = sorted(os.listdir(path))
     except OSError as e:
-        return f"Error, could not list {path}: {e.strerror}"
+        return ToolResponse(message=f"Error, could not list {path}: {e.strerror}")
 
     if not names:
-        return f"{path} is empty"
+        return ToolResponse(message=f"{path} is empty")
 
     lines = [name + "/" if os.path.isdir(os.path.join(path, name)) else name for name in names[:MAX_ENTRIES]]
     if len(names) > MAX_ENTRIES:
         lines.append(f"... and {len(names) - MAX_ENTRIES} more")
 
-    return "\n".join(lines)
+    return ToolResponse(message="\n".join(lines))
 
 @tool("Gets the home directory of the users computer")
-def get_home_directory() -> str:
+def get_home_directory() -> ToolResponse:
     """
     :return: The home directory of the users computer
     """
-    return str(home)
+    return ToolResponse(message=str(home))
 
 @tool("Read the contents of a text based file (.txt, .py, .xml, .json, ect)", path="The path of the file", start_index="The start index of where to read from, a numerical digit such as \"5\", \"0\" to read from the start ")
-def read_file(path: str, start_index:str) -> str:
+def read_file(path: str, start_index:str) -> ToolResponse:
     """
     Reads a file
     :param path: full path of the file to read
@@ -53,23 +54,23 @@ def read_file(path: str, start_index:str) -> str:
     :return: Contents of the file
     """
     if not start_index.isnumeric():
-        return "start_index must be numeric"
+        return ToolResponse(message="start_index must be numeric")
 
     start_index = int(start_index)
     file = Path(path).expanduser().resolve()
     if BLOCKED & set(file.parts):
-        return "File restricted."
+        return ToolResponse(message="File restricted.")
     if not file.is_file():
-        return "File does not exist."
+        return ToolResponse(message="File does not exist.")
     with open(file, "r", errors="replace") as f:
         data = f.read()
         if len(data) <= MAX_CHARS:
-            return data
+            return ToolResponse(message=data)
 
-        return f"File too large, showing data from {start_index} to {start_index + MAX_CHARS} of {len(data)}\n{data[start_index:start_index + MAX_CHARS]}"
+        return ToolResponse(message=f"File too large, showing data from {start_index} to {start_index + MAX_CHARS} of {len(data)}\n{data[start_index:start_index + MAX_CHARS]}")
 
 @tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files, plain text, not a pattern")
-def search_in_files(path, query:str) -> str:
+def search_in_files(path, query:str) -> ToolResponse:
     """
     Searches text files in a folder for a string, skipping blocked and noisy folders
     :param path: The folder to search
@@ -78,10 +79,10 @@ def search_in_files(path, query:str) -> str:
     """
     folder = Path(path).expanduser().resolve()  # turns "~/.ssh" or "../.ssh" into the full real path
     if BLOCKED & set(folder.parts):
-        return f"{path} is not allowed"
+        return ToolResponse(message=f"{path} is not allowed")
 
     if not os.path.isdir(folder):
-        return f"{path} is not a directory"
+        return ToolResponse(message=f"{path} is not a directory")
 
     match_count = 0
     matches = []
@@ -121,10 +122,10 @@ def search_in_files(path, query:str) -> str:
                 continue
 
     if not matches:
-        return f"No matches for {query}"
+        return ToolResponse(message=f"No matches for {query}")
 
     out = ""
     if match_count >= MAX_MATCH_COUNT:
         out = f"Showing the first {MAX_MATCH_COUNT} matches, there may be more, try a narrower folder or query:\n"
 
-    return out + "\n".join(matches)
+    return ToolResponse(message=out + "\n".join(matches))

@@ -1,11 +1,12 @@
 import datetime
 import webbrowser
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 
 from GUI.Events import events
 
 @tool("Opens a url in the users browser, only accepts https and http links. Only use this when the user asks you to open something", url="The url to open")
-def open_url(url:str) -> str:
+def open_url(url:str) -> ToolResponse:
     """
     Opens a url in the users browser
     :param url: Url to open
@@ -13,18 +14,18 @@ def open_url(url:str) -> str:
     """
     events.tool.emit("Open URL", f"Opening {url}")
     if not isinstance(url, str) or not url.strip():
-        return "Cannot open a blank url"
+        return ToolResponse(message="Cannot open a blank url")
     if not url.startswith(("http://", "https://")):
-        return "Can only open web links that start with http:// or https://"
+        return ToolResponse(message="Can only open web links that start with http:// or https://")
     successful_open = webbrowser.open(url)
     if not successful_open:
-        return "The webpage did not open correctly"
-    return f"Opened {url} in the users browser"
+        return ToolResponse(message="The webpage did not open correctly")
+    return ToolResponse(message=f"Opened {url} in the users browser")
 
 @tool("Gets the current date and time")
-def get_date_time()-> str:
+def get_date_time()-> ToolResponse:
     """
     Gets the current time and date
     :return: The current time and date
     """
-    return str(datetime.datetime.now().strftime("%A %d %B %Y, %H:%M"))
+    return ToolResponse(message=str(datetime.datetime.now().strftime("%A %d %B %Y, %H:%M")))

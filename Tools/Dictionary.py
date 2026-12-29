@@ -1,17 +1,18 @@
 import requests
 from GUI.Events import events
+from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
 from Helpers.Web import make_web_request
 
 @tool("Looks up what an English word means, with examples. Use when the user asks what a word means", word="The word to get the meaning of, example \"Code\"")
-def get_dictionary_meaning(word: str) -> str:
+def get_dictionary_meaning(word: str) -> ToolResponse:
     """
     Gets definitions of a word
     :param word: The word to get a definition of
     :return str: The definition of the word
     """
     if not isinstance(word, str) or not word.strip():
-        return "You must supply a word to use this tool."
+        return ToolResponse(message="You must supply a word to use this tool.")
 
     events.tool.emit("Get Dictionary Meaning", f"Getting the meaning of {word}")
 
@@ -19,28 +20,28 @@ def get_dictionary_meaning(word: str) -> str:
                          status_messages={404: f"The dictionary has no entry for {word}, it may be misspelt or not a real word"})
 
     if not r.OK:
-        return r.content
+        return ToolResponse(message=r.content)
 
     data = r.data
 
     if not isinstance(data, list):
-        return "The dictionary website returned malformed JSON data"
+        return ToolResponse(message="The dictionary website returned malformed JSON data")
 
     if len(data) == 0:
-        return f"The dictionary website returned no results for {word}"
+        return ToolResponse(message=f"The dictionary website returned no results for {word}")
 
     output = f""
     for entry in data:
         if not isinstance(entry, dict):
-            return "The dictionary website returned malformed JSON data"
+            return ToolResponse(message="The dictionary website returned malformed JSON data")
 
         if not "word" in entry or not "meanings" in entry:
-             return "The dictionary website returned malformed JSON data"
+             return ToolResponse(message="The dictionary website returned malformed JSON data")
 
         word = entry["word"]
 
         if len(entry["meanings"]) == 0:
-            return "The dictionary website returned malformed JSON data"
+            return ToolResponse(message="The dictionary website returned malformed JSON data")
 
         meanings = entry["meanings"]
 
@@ -60,6 +61,6 @@ def get_dictionary_meaning(word: str) -> str:
                         output += f" Example: {definition["example"]}\n"
 
     if output == "":
-        return f"No definitions found for {word}"
+        return ToolResponse(message=f"No definitions found for {word}")
 
-    return f"{word}\n{output}"
+    return ToolResponse(message=f"{word}\n{output}")
