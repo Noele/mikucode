@@ -204,6 +204,68 @@ class LLM:
             return True
         return False
 
+    def _stream_chat(self, request_data: dict) -> dict:
+        """
+        Sends the chat to the server as a streamed request and reads the reply as it's generated. Each piece of
+        text is emitted through events.token. If stop_requested is set while the reply is coming in, reading
+        stops and the connection is closed, which makes the server abort generation
+        :param request_data: The chat request, exactly as for a normal request. "stream" options are added here
+        :return: The reply rebuilt into the shape of a non-streamed server response ("choices" holding the message,
+                 and "usage"), so the handlers don't need to know it was streamed. "usage" is zero if the server
+                 sent none. If the user stopped it, the message is the text received so far ending in
+                 "(stopped by the user)", and any tool calls are dropped
+        :raises Exception: If the server answers with an error status, or reports an error mid-reply
+        """
+        request_data = {**request_data, "stream": True, "stream_options": {"include_usage": True}}
+        content = ""
+        tool_calls = {}  # position in the reply -> {"name", "arguments"}
+        usage = {"total_tokens": 0}
+
+        with requests.post(data_manager.SERVER_URL, json=request_data, stream=True, timeout=(10, 120)) as resp:
+            if resp.status_code != 200:
+                raise Exception(f"Errored with response code {resp.status_code}: {resp.text}")
+            resp.encoding = "utf-8"  # the server sends no charset, and without one iter_lines returns bytes
+            # chunk_size=1 because the default waits for 512 bytes before returning, which holds the text back
+            for line in resp.iter_lines(chunk_size=1, decode_unicode=True):
+                if self.stop_requested:
+                    break  # leaving the with-block closes the connection, which tells the server to stop
+                if not line or not line.startswith("data: "):
+                    continue
+                data = line[len("data: "):]
+                if data == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(data)
+                except json.JSONDecodeError as e:
+                    raise Exception(f"The server has sent malformed data, something is critically wrong, the server is likely broken in some way: {e}") from e
+
+                if "error" in chunk:
+                    raise Exception(f"The server failed while replying: {chunk['error']}")
+                if chunk.get("usage"):
+                    usage = chunk["usage"]
+                if not chunk.get("choices"):
+                    continue
+                delta = chunk["choices"][0]["delta"]
+                if delta.get("content"):
+                    content += delta["content"]
+                    events.token.emit(delta["content"])
+                # a tool call arrives in fragments that share an index, with the name and the JSON
+                # arguments each added to piece by piece
+                for piece in delta.get("tool_calls") or []:
+                    call = tool_calls.setdefault(piece["index"], {"name": "", "arguments": ""})
+                    function = piece.get("function", {})
+                    call["name"] += function.get("name") or ""
+                    call["arguments"] += function.get("arguments") or ""
+
+        message = {"role": "assistant", "content": content or None}
+        if self.stop_requested:
+            message["content"] = (content + "\n\n(stopped by the user)").strip()
+        elif tool_calls:
+            # a tool with no arguments may stream none, and "" isn't valid JSON
+            message["tool_calls"] = [{"type": "function", "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}} for _, c in sorted(tool_calls.items())]
+
+        return {"choices": [{"message": message}], "usage": usage}
+
     def send_and_receive_llm_message(self, role=None, message=None) -> LLMResponse | None:
         """
         Prompts the LLM to generate a response, also optionally appends a new message to the history
@@ -234,20 +296,12 @@ class LLM:
                 raise Exception("The model seems to be failing to load after 60 seconds, restart MikuCode")
             time.sleep(1)
 
-        resp = requests.post(
-            data_manager.SERVER_URL,
-            json=request_data,
-        )
+        reply = self._stream_chat(request_data)
+        events.context_used.emit(reply["usage"]["total_tokens"], data_manager.CONTEXT_SIZE)
 
-        if resp.status_code == 200:
-            events.context_used.emit(resp.json()["usage"]["total_tokens"], data_manager.CONTEXT_SIZE)
-            if resp.json()["choices"][0]["message"].get("tool_calls"):
-                return self._handle_tool_call(resp)
-
-            response = self._handle_regular_response(resp)
-            return response
-        else:
-            raise Exception(f"Errored with response code {resp.status_code}: {resp.text}")
+        if reply["choices"][0]["message"].get("tool_calls"):
+            return self._handle_tool_call(reply)
+        return self._handle_regular_response(reply)
 
     def create_title_from_llm_call(self, prompt) -> str | None:
         """
@@ -279,13 +333,13 @@ class LLM:
 
         return title if title else "new set"
 
-    def _handle_tool_call(self, response: requests.Response) -> LLMResponse | None:
+    def _handle_tool_call(self, response: dict) -> LLMResponse | None:
         """
         Handles an llm tool call
-        :param response: The llm response that contains the tool calls
+        :param response: The reply from _stream_chat, containing the tool calls
         :return: The llm's reply once the tool results have been sent back to it
         """
-        msg = response.json()["choices"][0]["message"]
+        msg = response["choices"][0]["message"]
         if msg.get("content") and msg["content"].strip():
             events.message.emit("Miku", msg["content"])
         calls = []
@@ -336,7 +390,7 @@ class LLM:
                 self.append_message_to_history("tool",  f"{res[0]}: {res[1]}", tool_call_id=res[2])
 
         # rough guess: 1 token is about 3 characters
-        tokens = response.json()["usage"]["total_tokens"] + sum(len(res[1]) for res in responses) // 3
+        tokens = response["usage"]["total_tokens"] + sum(len(res[1]) for res in responses) // 3
         if tokens > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
             self._summarise_tool_results(max(self.KEEP_TOOL_RESULTS, len(responses)))
 
@@ -346,15 +400,15 @@ class LLM:
 
         return self.send_and_receive_llm_message()
 
-    def _handle_regular_response(self, response) -> LLMResponse:
+    def _handle_regular_response(self, response: dict) -> LLMResponse:
         """
         Handles a regular response from the llm, returns a LLMResponse object
-        :param response:
+        :param response: The reply from _stream_chat
         :return LLMResponse: The response  from the llm, usually a reply to the users query along with a status code
         """
-        llm_response = response.json()["choices"][0]["message"]["content"]
+        llm_response = response["choices"][0]["message"]["content"]
         self.append_message_to_history("assistant", llm_response)
-        if response.json()["usage"]["total_tokens"] > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
+        if response["usage"]["total_tokens"] > data_manager.CONTEXT_SIZE * self.COMPACT_AT:
             self._compact_history()
 
         # name the chat the first time it's saved
@@ -365,6 +419,6 @@ class LLM:
             title = self.create_title_from_llm_call(first_message)
 
         data_manager.save_data(self.message_history, title)
-        return LLMResponse(llm_response, response.status_code)
+        return LLMResponse(llm_response, 200)
 
 llm = LLM()

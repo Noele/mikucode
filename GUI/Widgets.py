@@ -22,6 +22,7 @@ from GUI.Theme import PINK, TEAL
 # finds ```python ... ``` in her replies
 CODE = re.compile(r"^[ \t]*```([^\n`]*)\n(.*?)^[ \t]*```[ \t]*$", re.DOTALL | re.MULTILINE)
 # every language name pygments can colour
+OPENING = re.compile(r"^[ \t]*```([^\n`]*)\n", re.MULTILINE)  # a code fence that has been opened but not closed yet
 LANGUAGES = {name for lexer in get_all_lexers() for name in lexer[1]}
 
 
@@ -39,6 +40,20 @@ def breakable_html(html):
     return re.sub(r">([^<]+)<", lambda m: ">" + re.sub(r"([^\s&;]{30})", "\\1\u200b", m.group(1)) + "<", html)
 
 
+def markdown_html(text: str, font: QFont) -> str:
+    """
+    Turns markdown into formatted text, without letting raw HTML through
+    :param text: The markdown
+    :param font: The font the text is drawn in
+    :return: The text as HTML, with long words made breakable
+    """
+    document = QTextDocument()
+    features = QTextDocument.MarkdownFeature
+    document.setMarkdown(text, features.MarkdownDialectGitHub | features.MarkdownNoHTML)
+    document.setDefaultFont(font)
+    return breakable_html(document.toHtml())
+
+
 class Bubble(QWidget):
     """
     One chat message. The label's object name (You/Miku/Tool/Error) picks its style in Theme.py
@@ -54,15 +69,10 @@ class Bubble(QWidget):
         self.label.linkHovered.connect(self.label.setToolTip)
 
         if name == "Miku":
-            # turn her markdown into formatted text, without letting raw HTML through
             font = QFont(self.label.font())
             font.setPixelSize(16)
-            document = QTextDocument()
-            features = QTextDocument.MarkdownFeature
-            document.setMarkdown(text, features.MarkdownDialectGitHub | features.MarkdownNoHTML)
-            document.setDefaultFont(font)
             self.label.setTextFormat(Qt.TextFormat.RichText)
-            self.label.setText(breakable_html(document.toHtml()))
+            self.label.setText(markdown_html(text, font))
         else:
             self.label.setTextFormat(Qt.TextFormat.PlainText)
             self.label.setText(breakable(text))
@@ -88,21 +98,49 @@ class Bubble(QWidget):
         if url.scheme() in ("http", "https"):
             QDesktopServices.openUrl(url)
 
+class LiveBubble(QWidget):
+    """
+    The unfinished end of Miku's reply while it's still being generated, as plain text
+    """
+    def __init__(self) -> None:
+        """
+        Builds an empty bubble
+        """
+        super().__init__()
+        self.label = QLabel()
+        self.label.setObjectName("live")
+        self.label.setTextFormat(Qt.TextFormat.PlainText)
+        self.label.setWordWrap(True)
+        self.label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.label, 8)
+        row.addStretch(0)
+
+    def set_text(self, text: str) -> None:
+        """
+        Replaces the text shown
+        :param text: The unfinished part of the reply
+        :return: None
+        """
+        self.label.setText(breakable(text))
+
 class CodeBlock(QFrame):
     """
     A dark box of coloured code, with its language and a copy button on top
     """
-    def __init__(self, language, code):
+    def __init__(self, language: str, code: str) -> None:
         super().__init__()
         self.setObjectName("code")
-        self.code = dedent(code).rstrip()
 
-        lexer = get_lexer_by_name(language if language in LANGUAGES else "text", stripnl=False)
-        colors = HtmlFormatter(style="one-dark", noclasses=True, nowrap=True)
-        text = QLabel(f'<div style="white-space: pre-wrap">{highlight(self.code, lexer, colors).rstrip()}</div>')
-        text.setObjectName("code_text")
-        text.setWordWrap(True)
-        text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.lexer = get_lexer_by_name(language if language in LANGUAGES else "text", stripnl=False)
+        self.colors = HtmlFormatter(style="one-dark", noclasses=True, nowrap=True)
+        self.code_label = QLabel()
+        self.code_label.setObjectName("code_text")
+        self.code_label.setWordWrap(True)
+        self.code_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.set_code(code)
 
         self.copy_button = QPushButton("Copy")
         self.copy_button.setObjectName("copy")
@@ -120,7 +158,16 @@ class CodeBlock(QFrame):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(top)
-        column.addWidget(text)
+        column.addWidget(self.code_label)
+
+    def set_code(self, code: str) -> None:
+        """
+        Replaces the code shown
+        :param code: The code
+        :return: None
+        """
+        self.code = dedent(code).rstrip()
+        self.code_label.setText(f'<div style="white-space: pre-wrap">{highlight(self.code, self.lexer, self.colors).rstrip()}</div>')
 
     def copy(self):
         QGuiApplication.clipboard().setText(self.code)

@@ -32,6 +32,7 @@ STYLE = """
     #You, #Error { padding: 10px 18px; border-radius: 17px; }
     #You { background: #d9e8ea; border-bottom-right-radius: 4px; }
     #Miku { padding: 2px 0; }
+    #live { padding: 2px 0; font-size: 16px; }
     #Tool { color: #5a6971; font-size: 14px; }
     #context_meter { color: #5a6971; font-size: 13px; }
     #Error { background: #fbdfe8; color: #8c1440; }

@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QThread, Signal
@@ -13,7 +14,7 @@ from LLM import llm
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
 from GUI.Widgets import (
-    CODE, ApprovalCard, AudioPlayer, Bubble, CodeBlock, ContextMeter, Equalizer, Screensaver, TitleBar
+    CODE, OPENING, ApprovalCard, AudioPlayer, Bubble, CodeBlock, ContextMeter, Equalizer, LiveBubble, Screensaver, TitleBar
 )
 
 
@@ -46,6 +47,10 @@ class GUI(QMainWindow):
         self.resize(1280, 800)
         self.setMinimumSize(1180, 700)
         self.worker = None
+        self.live: LiveBubble | None = None
+        self.live_code: CodeBlock | None = None  # the code block being written right now
+        self.live_text = ""  # everything received for the reply being generated
+        self.committed = 0  # how many characters of live_text are already real widgets
 
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.statusBar()
@@ -157,6 +162,7 @@ class GUI(QMainWindow):
         events.approval.connect(self.on_approval)
         events.context_used.connect(self.on_context_used)
         events.file.connect(self.add_file)
+        events.token.connect(self.on_token)
 
         # what happens when you click or press enter
         self.send_button.clicked.connect(self.on_send_button)
@@ -199,6 +205,7 @@ class GUI(QMainWindow):
         # remove the old bubbles, item 0 is the stretch that pushes them to the bottom
         while self.messages.count() > 1:
             self.messages.takeAt(1).widget().deleteLater()
+        self.live, self.live_code, self.live_text, self.committed = None, None, "", 0  # the loop above just deleted them
         self.context_meter.clear()
         self.welcome.show()
         self.chat.hide()
@@ -241,19 +248,32 @@ class GUI(QMainWindow):
             self.add_message("Tool", f"📎  {path}")
 
     def add_message(self, name, text):
+        start = self.committed  # the part of the reply that is already shown as widgets
+        self.clear_live()
         self.welcome.hide()
         self.chat.show()
         if name != "Miku":
             self.messages.addWidget(Bubble(name, text))
             return
 
+        for widget in self.reply_widgets(text[start:]):
+            self.messages.addWidget(widget)
+
+    def reply_widgets(self, text: str) -> list[QWidget]:
+        """
+        Turns Miku's text into bubbles for the writing and code blocks for the code
+        :param text: The text of the reply, or part of it
+        :return: The widgets, in order
+        """
+        widgets = []
         # split gives: text, language, code, text, language, code, text
         parts = CODE.split(text)
         for i in range(0, len(parts), 3):
             if parts[i].strip():
-                self.messages.addWidget(Bubble(name, parts[i]))
+                widgets.append(Bubble("Miku", parts[i]))
             if i + 1 < len(parts):
-                self.messages.addWidget(CodeBlock(parts[i + 1].strip().lower(), parts[i + 2]))
+                widgets.append(CodeBlock(parts[i + 1].strip().lower(), parts[i + 2]))
+        return widgets
 
     def on_send_button(self):
         """
@@ -301,6 +321,7 @@ class GUI(QMainWindow):
         :param allow_always: Whether the card offers "Always allow"
         :return: None
         """
+        self.clear_live()
         self.welcome.hide()
         self.chat.show()
         self.messages.addWidget(ApprovalCard(name, arguments, allow_always, events.answer_approval))
@@ -321,10 +342,87 @@ class GUI(QMainWindow):
     def on_reply(self, text):
         self.add_message("Miku", text)
 
+    def on_token(self, text: str) -> None:
+        """
+        Adds the next piece of Miku's reply. Code blocks appear as soon as they're opened and fill in as
+        she writes them. The writing before a code block becomes real widgets when the block starts,
+        and the unfinished rest is shown as plain text
+        :param text: The new piece of text
+        :return: None
+        """
+        if self.live is None:
+            self.welcome.hide()
+            self.chat.show()
+            self.live = LiveBubble()
+            self.messages.addWidget(self.live)
+        self.live_text += text
+        tail = self.live_text[self.committed:]
+        finished = [match.end() for match in CODE.finditer(tail)]
+        if finished:
+            self.drop_live_code()
+            self.commit(tail[:finished[-1]])
+            tail = tail[finished[-1]:]
+
+        opening = OPENING.search(tail)
+        if not opening:
+            shown = tail.lstrip("\n")
+            line = shown.rsplit("\n", 1)[-1]
+            if line.lstrip().startswith("`"):  # hold back a fence until its line is finished
+                shown = shown[:len(shown) - len(line)]
+            self.live.set_text(shown)
+            return
+
+        self.commit(tail[:opening.start()])
+        code = re.sub(r"\n?[ \t]*`{1,2}$", "", tail[opening.end():])  # leave out a closing fence that's half typed
+        if self.live_code is None:
+            self.live_code = CodeBlock(opening.group(1).strip().lower(), code)
+            self.messages.insertWidget(self.messages.indexOf(self.live), self.live_code)
+        else:
+            self.live_code.set_code(code)
+        self.live.set_text("")
+
+    def commit(self, text: str) -> None:
+        """
+        Turns a finished part of the reply into real widgets, above the live bubble
+        :param text: The finished text, starting where the last commit ended
+        :return: None
+        """
+        position = self.messages.indexOf(self.live)
+        for widget in self.reply_widgets(text):
+            self.messages.insertWidget(position, widget)
+            position += 1
+        self.committed += len(text)
+
+    def drop_live_code(self) -> None:
+        """
+        Removes the code block that was being written, if there is one. The finished block replaces it
+        :return: None
+        """
+        if self.live_code is not None:
+            self.live_code.hide()
+            self.messages.removeWidget(self.live_code)
+            self.live_code.deleteLater()
+            self.live_code = None
+
+    def clear_live(self) -> None:
+        """
+        Removes the live bubble, if there is one
+        :return: None
+        """
+        if self.live is not None:
+            self.drop_live_code()
+            self.live.hide()
+            self.messages.removeWidget(self.live)
+            self.live.deleteLater()
+            self.live = None
+            self.live_text = ""
+            self.committed = 0
+
     def on_error(self, error):
         self.add_message("Error", error)
 
     def on_finished(self):
+        self.clear_live()
         events.status.emit("")
         self.set_busy(False)
         self.show_chat_list()
