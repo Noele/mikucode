@@ -21,6 +21,9 @@ def delete_file(path: str) -> str:
     if path == "":
         return "Path cannot be empty"
 
+    if not Path(path).expanduser().is_absolute():
+        return "Use the full absolute path, for example /home/user/location/file.txt"
+
     file = Path(path).expanduser().resolve()
 
     if not file.exists():
