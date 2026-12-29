@@ -213,6 +213,9 @@ class GUI(QMainWindow):
                     arguments = json.loads(call["function"]["arguments"])
                     details = ", ".join(str(value) for value in arguments.values()) if isinstance(
                     arguments, dict) else ""
+                    details = " ".join(details.split())
+                    if len(details) > 60:
+                        details = details[:60].rstrip() + "…"
                     self.add_message("Tool", f"✓  {call['function']['name']} {details}")
 
     def add_message(self, name, text):
