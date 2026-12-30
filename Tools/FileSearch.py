@@ -53,6 +53,7 @@ def read_file(path: str, start_index:str) -> ToolResponse:
     :param start_index: The start index of where to read from, a numerical digit such as "5", "0" to read from the start
     :return: Contents of the file
     """
+    events.tool.emit("Read file", f"Reading file {path}")
     if not start_index.isnumeric():
         return ToolResponse(message="start_index must be numeric")
 
@@ -64,10 +65,13 @@ def read_file(path: str, start_index:str) -> ToolResponse:
         return ToolResponse(message="File does not exist.")
     with open(file, "r", errors="replace") as f:
         data = f.read()
+        if start_index > 0 and start_index >= len(data):
+            return ToolResponse(message=f"start_index is past the end of the file, which is {len(data)} characters long.")
         if len(data) <= MAX_CHARS:
             return ToolResponse(message=data)
 
-        return ToolResponse(message=f"File too large, showing data from {start_index} to {start_index + MAX_CHARS} of {len(data)}\n{data[start_index:start_index + MAX_CHARS]}")
+    end = min(start_index + MAX_CHARS, len(data))
+    return ToolResponse(message=f"File too large, showing data from {start_index} to {end} of {len(data)}\n{data[start_index:end]}")
 
 @tool("Searches the text files in a folder for a string, and returns each matching file with the line number and text", path="The path to search", query="The string to find in files, plain text, not a pattern")
 def search_in_files(path, query:str) -> ToolResponse:
