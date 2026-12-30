@@ -156,6 +156,8 @@ class LLM:
         for message in [system] + self.message_history[last_summary + 1:]:
             if message.role not in ["user", "assistant", "system", "tool"]:
                 continue
+            if message.role == "assistant" and not message.content and not message.tool_calls:
+                continue
             fields = asdict(message)
             fields.pop("hidden")  # only for the GUI, the server doesn't need it
             internal_message_history.append({k: v for k, v in fields.items() if v is not None})
