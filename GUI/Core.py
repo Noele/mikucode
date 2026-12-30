@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QThread, Signal
+from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QPushButton, QScrollArea,
     QVBoxLayout, QWidget
@@ -52,6 +52,10 @@ class GUI(QMainWindow):
         self.live_text = ""  # everything received for the reply being generated
         self.committed = 0  # how many characters of live_text are already real widgets
         self.follow_bottom = True  # False while you've scrolled up to read
+        self.redraw_timer = QTimer(self)  # redraws the live reply, so a fast reply isn't redrawn for every token
+        self.redraw_timer.setSingleShot(True)
+        self.redraw_timer.setInterval(60)
+        self.redraw_timer.timeout.connect(self.show_live)
 
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.statusBar()
@@ -366,10 +370,19 @@ class GUI(QMainWindow):
 
     def on_token(self, text: str) -> None:
         """
-        Adds the next piece of Miku's reply. Code blocks appear as soon as they're opened and fill in as
+        Stores the next piece of Miku's reply and schedules a redraw
+        :param text: The new piece of text
+        :return: None
+        """
+        self.live_text += text
+        if not self.redraw_timer.isActive():
+            self.redraw_timer.start()
+
+    def show_live(self) -> None:
+        """
+        Shows what has arrived of Miku's reply. Code blocks appear as soon as they're opened and fill in as
         she writes them. The writing before a code block becomes real widgets when the block starts,
         and the unfinished rest is shown as plain text
-        :param text: The new piece of text
         :return: None
         """
         if self.live is None:
@@ -377,7 +390,6 @@ class GUI(QMainWindow):
             self.chat.show()
             self.live = LiveBubble()
             self.messages.addWidget(self.live)
-        self.live_text += text
         tail = self.live_text[self.committed:]
         finished = [match.end() for match in CODE.finditer(tail)]
         if finished:
@@ -397,7 +409,7 @@ class GUI(QMainWindow):
         self.commit(tail[:opening.start()])
         code = re.sub(r"\n?[ \t]*`{1,2}$", "", tail[opening.end():])  # leave out a closing fence that's half typed
         if self.live_code is None:
-            self.live_code = CodeBlock(opening.group(1).strip().lower(), code)
+            self.live_code = CodeBlock(opening.group(1).strip().lower(), code, highlighted=False)
             self.messages.insertWidget(self.messages.indexOf(self.live), self.live_code)
         else:
             self.live_code.set_code(code)
@@ -431,14 +443,15 @@ class GUI(QMainWindow):
         Removes the live bubble, if there is one
         :return: None
         """
+        self.redraw_timer.stop()
         if self.live is not None:
             self.drop_live_code()
             self.live.hide()
             self.messages.removeWidget(self.live)
             self.live.deleteLater()
             self.live = None
-            self.live_text = ""
-            self.committed = 0
+        self.live_text = ""
+        self.committed = 0
 
     def on_error(self, error):
         self.add_message("Error", error)

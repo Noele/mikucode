@@ -130,7 +130,14 @@ class CodeBlock(QFrame):
     """
     A dark box of coloured code, with its language and a copy button on top
     """
-    def __init__(self, language: str, code: str) -> None:
+    def __init__(self, language: str, code: str, highlighted: bool = True) -> None:
+        """
+        Builds the box
+        :param language: The language written on top, also used to colour the code
+        :param code: The code to show
+        :param highlighted: False while the code is still being written, so it's shown as plain text
+        :return: None
+        """
         super().__init__()
         self.setObjectName("code")
 
@@ -140,6 +147,9 @@ class CodeBlock(QFrame):
         self.code_label.setObjectName("code_text")
         self.code_label.setWordWrap(True)
         self.code_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.highlighted = highlighted
+        if not highlighted:
+            self.code_label.setTextFormat(Qt.TextFormat.PlainText)
         self.set_code(code)
 
         self.copy_button = QPushButton("Copy")
@@ -167,7 +177,10 @@ class CodeBlock(QFrame):
         :return: None
         """
         self.code = dedent(code).rstrip()
-        self.code_label.setText(f'<div style="white-space: pre-wrap">{highlight(self.code, self.lexer, self.colors).rstrip()}</div>')
+        if self.highlighted:
+            self.code_label.setText(f'<div style="white-space: pre-wrap">{highlight(self.code, self.lexer, self.colors).rstrip()}</div>')
+        else:
+            self.code_label.setText(self.code)
 
     def copy(self):
         QGuiApplication.clipboard().setText(self.code)
