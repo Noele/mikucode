@@ -17,6 +17,8 @@ from GUI.Widgets import (
     CODE, OPENING, ApprovalCard, AudioPlayer, Bubble, CodeBlock, ContextMeter, Equalizer, LiveBubble, Screensaver, TitleBar
 )
 
+HISTORY_SHOWN = 20  # how many of a saved chat's messages are drawn when it opens, and how many more each "Show earlier" adds
+
 
 class LLMWorker(QThread):
     """
@@ -51,6 +53,7 @@ class GUI(QMainWindow):
         self.live_code: CodeBlock | None = None  # the code block being written right now
         self.live_text = ""  # everything received for the reply being generated
         self.committed = 0  # how many characters of live_text are already real widgets
+        self.history_limit = HISTORY_SHOWN  # how many messages show_history draws
         self.follow_bottom = True  # False while you've scrolled up to read
         self.redraw_timer = QTimer(self)  # redraws the live reply, so a fast reply isn't redrawn for every token
         self.redraw_timer.setSingleShot(True)
@@ -193,6 +196,7 @@ class GUI(QMainWindow):
         self.input.setFocus()
 
     def open_chat(self, item):
+        self.history_limit = HISTORY_SHOWN
         llm.message_history = data_manager.open_chat(item.data(Qt.ItemDataRole.UserRole))
         self.show_history()
         self.input.setFocus()
@@ -217,9 +221,11 @@ class GUI(QMainWindow):
         self.welcome.show()
         self.chat.hide()
 
-        for message in llm.message_history:
-            if message.hidden:
-                continue
+        messages = [m for m in llm.message_history if not m.hidden and m.role in ("user", "assistant", "file")]
+        earlier = max(0, len(messages) - self.history_limit)
+        if earlier:
+            self.messages.addWidget(self.earlier_button(earlier))
+        for message in messages[earlier:]:
             if message.role == "user":
                 self.add_message("You", message.content)
             elif message.role == "assistant" and message.content:
@@ -237,6 +243,27 @@ class GUI(QMainWindow):
                     self.add_message("Tool", f"✓  {call['function']['name']} {details}")
             elif message.role == "file":
                 self.add_file(message.content)
+
+    def earlier_button(self, count: int) -> QPushButton:
+        """
+        Builds the button that draws the older messages left out when a long chat opens
+        :param count: How many messages are left out
+        :return: The button
+        """
+        button = QPushButton(f"Show earlier messages ({count} more)")
+        button.setObjectName("new_chat")
+        button.clicked.connect(self.show_earlier)
+        return button
+
+    def show_earlier(self) -> None:
+        """
+        Draws another batch of older messages and scrolls up to them
+        :return: None
+        """
+        self.history_limit += HISTORY_SHOWN
+        self.show_history()
+        self.follow_bottom = False
+        self.chat.verticalScrollBar().setValue(0)
 
     def add_file(self, path: str) -> None:
         """
