@@ -44,7 +44,7 @@ class GUI(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("MikuCode")
-        self.resize(1280, 800)
+        self.resize(1600, 900)
         self.setMinimumSize(1180, 700)
         self.worker = None
         self.live: LiveBubble | None = None
