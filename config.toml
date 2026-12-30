@@ -19,10 +19,10 @@ unset = ["VK_LOADER_DRIVERS_SELECT"]
 [llm]
 # How many tokens of chat the model can hold at once (llama-server's -c).
 # Bigger fits longer chats but uses more GPU memory. Old messages are summarised once 70% is used.
-context_size = 16384
+context_size = 32768
 
 # The model to load, a .gguf file. A relative path starts from the MikuCode folder.
-model_path = "./models/qwen3.5-4b.gguf"
+model_path = "./models/gpt-oss-20b-MXFP4.gguf"
 
 # Which GPU runs the model, written as Vulkan0, Vulkan1, CUDA0 and so on.
 # To see the names on your machine, run: ./llama-vulkan/llama-server --list-devices

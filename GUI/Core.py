@@ -51,6 +51,7 @@ class GUI(QMainWindow):
         self.live_code: CodeBlock | None = None  # the code block being written right now
         self.live_text = ""  # everything received for the reply being generated
         self.committed = 0  # how many characters of live_text are already real widgets
+        self.follow_bottom = True  # False while you've scrolled up to read
 
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.statusBar()
@@ -96,7 +97,8 @@ class GUI(QMainWindow):
 
         # scroll to the bottom whenever the chat gets longer
         scroll_bar = self.chat.verticalScrollBar()
-        scroll_bar.rangeChanged.connect(lambda low, high: scroll_bar.setValue(high))
+        scroll_bar.valueChanged.connect(self.on_scrolled)
+        scroll_bar.rangeChanged.connect(self.on_chat_grew)
 
         # input box and button, side by side
         self.input = QLineEdit()
@@ -206,6 +208,7 @@ class GUI(QMainWindow):
         while self.messages.count() > 1:
             self.messages.takeAt(1).widget().deleteLater()
         self.live, self.live_code, self.live_text, self.committed = None, None, "", 0  # the loop above just deleted them
+        self.follow_bottom = True
         self.context_meter.clear()
         self.welcome.show()
         self.chat.hide()
@@ -300,6 +303,7 @@ class GUI(QMainWindow):
         if not text:
             return
 
+        self.follow_bottom = True
         self.add_message("You", text)
         self.input.clear()
         self.set_busy(True)
@@ -325,6 +329,24 @@ class GUI(QMainWindow):
         self.welcome.hide()
         self.chat.show()
         self.messages.addWidget(ApprovalCard(name, arguments, allow_always, events.answer_approval))
+
+    def on_scrolled(self, value: int) -> None:
+        """
+        Remembers whether the chat is scrolled to the bottom, so new text only pulls you down if you were already there
+        :param value: The scroll bar's new position
+        :return: None
+        """
+        self.follow_bottom = value >= self.chat.verticalScrollBar().maximum() - 4
+
+    def on_chat_grew(self, low: int, high: int) -> None:
+        """
+        Keeps the chat scrolled to the bottom while the user is following it
+        :param low: The scroll bar's new minimum
+        :param high: The scroll bar's new maximum
+        :return: None
+        """
+        if self.follow_bottom:
+            self.chat.verticalScrollBar().setValue(high)
 
     def on_status(self, text):
         self.statusBar().showMessage(text)
