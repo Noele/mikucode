@@ -303,11 +303,11 @@ class LLM:
             return self._handle_tool_call(reply)
         return self._handle_regular_response(reply)
 
-    def create_title_from_llm_call(self, prompt) -> str | None:
+    def create_title_from_llm_call(self, prompt: str) -> str:
         """
         Creates a short title from the first message of a chat
         :param prompt: The first message the user sent
-        :return: The title, or None if it failed
+        :return: The title, or the start of the first message if the model gave none
         """
         try:
             response = requests.post(
@@ -315,11 +315,10 @@ class LLM:
                 json={
                     "messages": [{"role": "user",
                                   "content": f"Write a title of 2 to 5 words for a chat that starts with the message below. Reply with only the title.\n\n{prompt[:1000]}"}],
-                    "chat_template_kwargs": {"enable_thinking": False},
                     "temperature": 0.3,
-                    "max_tokens": 30,
+                    "max_tokens": 2000,
                 },
-                timeout=30,
+                timeout=120,
             )
             response.raise_for_status()
             title = response.json()["choices"][0]["message"]["content"]
@@ -331,7 +330,7 @@ class LLM:
             print(f"Could not create a title, using a truncated prompt instead, error: {e}")
             title = prompt.strip()[:60]
 
-        return title if title else "new set"
+        return title or prompt.strip()[:60] or "new set"
 
     def _handle_tool_call(self, response: dict) -> LLMResponse | None:
         """
