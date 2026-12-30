@@ -104,7 +104,7 @@ class GUI(QMainWindow):
 
         # scroll to the bottom whenever the chat gets longer
         scroll_bar = self.chat.verticalScrollBar()
-        scroll_bar.valueChanged.connect(self.on_scrolled)
+        scroll_bar.actionTriggered.connect(self.on_scrolled)
         scroll_bar.rangeChanged.connect(self.on_chat_grew)
 
         # input box and button, side by side
@@ -361,13 +361,14 @@ class GUI(QMainWindow):
         self.chat.show()
         self.messages.addWidget(ApprovalCard(name, arguments, allow_always, events.answer_approval))
 
-    def on_scrolled(self, value: int) -> None:
+    def on_scrolled(self, action: int) -> None:
         """
         Remembers whether the chat is scrolled to the bottom, so new text only pulls you down if you were already there
-        :param value: The scroll bar's new position
+        :param action: Which scroll action the user made, unused
         :return: None
         """
-        self.follow_bottom = value >= self.chat.verticalScrollBar().maximum() - 4
+        scroll_bar = self.chat.verticalScrollBar()
+        self.follow_bottom = scroll_bar.sliderPosition() >= scroll_bar.maximum() - 4
 
     def on_chat_grew(self, low: int, high: int) -> None:
         """
