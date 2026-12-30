@@ -1,6 +1,3 @@
-import time
-from os import kill
-
 from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import create_tool_definitions, get_tool_from_name, needs_approval, can_always_allow, format_arguments
 from DataTypes.LLMResponse import LLMResponse
@@ -9,6 +6,7 @@ from DataManager import data_manager
 from GUI.Events import events
 from dataclasses import asdict
 
+import time
 import json
 import requests
 import subprocess
