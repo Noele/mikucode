@@ -3,10 +3,11 @@ from ddgs import DDGS
 from ddgs.exceptions import DDGSException
 import requests
 from GUI.Events import events
-HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) MikuCode/1.0"}
-MAX_CHARS = 4000
 from DataTypes.ToolResponse import ToolResponse
 from Tools.Registry import tool
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) MikuCode/1.0"}
+MAX_CHARS = 4000
 
 @tool("Search the web for a specific query, use read_web_page to visit urls if required", query="Search query")
 def web_search(query:str) -> ToolResponse:
@@ -52,5 +53,4 @@ def read_web_page(url: str) -> ToolResponse:
     if not text:
         return ToolResponse(message="No readable text found on this page")
 
-    print(f"[{len(r.content)} bytes of HTML -> {len(text)} characters of text]\n")
     return ToolResponse(message=text[:MAX_CHARS])
