@@ -5,7 +5,7 @@ from Tools.Registry import tool
 
 from GUI.Events import events
 
-@tool("Opens a url in the users browser, only accepts https and http links. Only use this when the user asks you to open something", url="The url to open")
+@tool("Opens a URL in the user's browser so they can see it. It can't read the page, use read_web_page for that. Only use it when the user asks you to open or find something to look at. Accepts http and https links only.", url="The full URL to open, starting with http:// or https://")
 def open_url(url:str) -> ToolResponse:
     """
     Opens a url in the users browser
