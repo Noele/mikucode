@@ -53,3 +53,8 @@ vae_model = "./models/YuE2-Vae-F32.gguf"
 # A Vulkan build (buildvulkan.sh) only has "Vulkan0", "Vulkan1"... and "CPU". A name from the other build won't work.
 # yue-synth has no command to list devices. Numbers start at 0 and follow your GPU order, so try "CUDA0" or "Vulkan0" first.
 device = "CUDA0"
+
+[voice]
+# The folder holding the Whisper model used for dictation, in quotes. A relative path starts from the MikuCode folder.
+# It must be a faster-whisper (CTranslate2) model with model.bin and config.json inside, for example "./models/whisper-small/".
+voice_model = "./models/whisper-small/"

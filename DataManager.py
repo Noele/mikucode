@@ -57,6 +57,8 @@ class DataManager:
         self.MUSIC_DEVICE = None
 
         self.SERVER_ENV = None
+
+        self.VOICE_MODEL = None
         self.load_config()
 
     def get_system_message(self) -> dict[str, str]:
@@ -258,6 +260,21 @@ class DataManager:
             if not isinstance(music["device"], str) or music["device"] == "":
                 print("[music] device in config.toml is empty, exiting.")
                 sys.exit()
+
+        voice = settings.get("voice")
+        if voice is None:
+            print(f"Voice section missing in config.toml, exiting.")
+            sys.exit()
+        if "voice_model" not in voice:
+            print(f"voice_model missing in config.toml, exiting.")
+            sys.exit()
+        if not isinstance(voice["voice_model"], str):
+            print("voice_model in config.toml must be a path to a whisper model, for example voice_model = \"./models/whisper-small/\"")
+            sys.exit()
+        if not os.path.isdir(voice["voice_model"]):
+            print(f"The voice model folder at {voice['voice_model']} does not exist, check voice_model in config.toml, exiting.")
+            sys.exit()
+
         self.SERVER_PORT = str(server["server_port"])
         self.SERVER_URL = f"http://localhost:{self.SERVER_PORT}/v1/chat/completions"
         self.SERVER_PATH = server["path"]
@@ -271,6 +288,8 @@ class DataManager:
         self.MUSIC_LM_MODEL = music.get("lm_model")
         self.MUSIC_VAE_MODEL = music.get("vae_model")
         self.MUSIC_DEVICE = music.get("device")
+
+        self.VOICE_MODEL = voice["voice_model"]
         # the environment llama-server is started with: a copy of the current one, with [server.env] unset
         # removed, then set added. Unset runs first, so a variable in both ends up set. os.environ itself is
         # left alone, so the rest of MikuCode isn't affected

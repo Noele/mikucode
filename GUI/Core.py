@@ -2,14 +2,16 @@ import json
 import re
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget
+    QToolButton, QVBoxLayout, QWidget
 )
 
 from DataManager import data_manager
 from LLM import llm
+from VoiceRecognition import voice_recognition
 
 from GUI.Events import events
 from GUI.Theme import STYLE, NIGHT
@@ -110,6 +112,17 @@ class GUI(QMainWindow):
         # input box and button, side by side
         self.input = QLineEdit()
         self.input.setPlaceholderText("Message Miku")
+        self.mic_on = False
+        self.mic_button = QToolButton(self.input)
+        self.mic_button.setIcon(QIcon("GUI/images/mic.png"))
+        self.mic_button.setIconSize(QSize(24, 24))
+        self.mic_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.mic_button.setStyleSheet("QToolButton { border: none; background: transparent; }")
+        input_layout = QHBoxLayout(self.input)
+        input_layout.setContentsMargins(0, 0, 12, 0)
+        input_layout.addStretch()
+        input_layout.addWidget(self.mic_button)
+        self.input.setTextMargins(0, 0, 36, 0)  # keeps typed text from running under the mic
         self.send_button = QPushButton("Send")
         self.send_button.setObjectName("send")
         bottom_row = QHBoxLayout()
@@ -172,9 +185,11 @@ class GUI(QMainWindow):
         events.context_used.connect(self.on_context_used)
         events.file.connect(self.add_file)
         events.token.connect(self.on_token)
+        events.prefill.connect(self.on_prefill)
 
         # what happens when you click or press enter
         self.send_button.clicked.connect(self.on_send_button)
+        self.mic_button.clicked.connect(self.toggle_mic)
         self.input.returnPressed.connect(self.send_message)
         self.new_chat_button.clicked.connect(self.new_chat)
         self.chat_list.itemClicked.connect(self.open_chat)
@@ -405,6 +420,27 @@ class GUI(QMainWindow):
         self.live_text += text
         if not self.redraw_timer.isActive():
             self.redraw_timer.start()
+
+    def on_prefill(self, text: str) -> None:
+        """
+        Adds text to the end of the message box without sending it
+        :param text: The text to add
+        :return: None
+        """
+        self.input.setText(self.input.text() + text)
+        self.input.setFocus()
+
+    def toggle_mic(self) -> None:
+        """
+        Starts or stops listening to the microphone, and shows which one it is now
+        :return: None
+        """
+        self.mic_on = voice_recognition.set_listening(not self.mic_on)
+        self.mic_button.setIcon(QIcon("GUI/images/mic_on.png" if self.mic_on else "GUI/images/mic.png"))
+        self.input.setPlaceholderText("Listening..." if self.mic_on else "Message Miku")
+        self.input.setProperty("listening", self.mic_on)
+        self.input.style().unpolish(self.input)  # so the new property's style applies
+        self.input.style().polish(self.input)
 
     def show_live(self) -> None:
         """

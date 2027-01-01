@@ -67,6 +67,7 @@ STYLE = """
     /* message box and send button */
     QLineEdit { background: #ffffff; border: 1px solid #c4ced4; border-radius: 14px; padding: 13px 16px; selection-background-color: #16a5a5; }
     QLineEdit:focus { border-color: #12939a; }
+    QLineEdit[listening="true"] { border-color: #e0356b; }
     QPushButton { background: #23282d; color: #ffffff; border: none; border-radius: 12px; padding: 13px 22px; font-weight: 700; }
     QPushButton:hover { background: #e0356b; }
     QPushButton:disabled { background: #b4bfc5; color: #3c464d; }
@@ -112,6 +113,7 @@ NIGHT = """
 
     QLineEdit { background: #252c32; border-color: #46525b; }
     QLineEdit:focus { border-color: #4fd0cf; }
+    QLineEdit[listening="true"] { border-color: #e0356b; }
     #send { background: #e0356b; }
     #send:hover { background: #f0588a; }
     #send:disabled { background: #38424a; color: #a3b0b8; }

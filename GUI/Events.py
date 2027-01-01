@@ -14,6 +14,7 @@ class Events(QObject):
     context_used = Signal(int, int)  # tokens used, context size
     file = Signal(str)  # path of a file Miku made, shown in the chat as a player or a plain line
     token = Signal(str)  # the next piece of Miku's reply, while it's still being generated
+    prefill = Signal(str)
 
     def __init__(self):
         """

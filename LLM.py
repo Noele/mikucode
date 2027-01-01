@@ -14,6 +14,7 @@ import atexit
 import uuid
 import ctypes
 import signal
+from VoiceRecognition import voice_recognition
 
 def die_with_parent():
     """
@@ -55,6 +56,8 @@ class LLM:
 
         atexit.register(self.cleanup)
         self.stop_requested = False
+
+
 
     def _summarise_tool_results(self, keep=3):
         """
